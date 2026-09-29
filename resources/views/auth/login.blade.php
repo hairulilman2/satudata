@@ -25,7 +25,6 @@ body{
   overflow:hidden;
 }
 
-/* overlay gelap tipis supaya teks terbaca */
 body::before{
   content:"";
   position:fixed;inset:0;
@@ -33,7 +32,6 @@ body::before{
   z-index:0;pointer-events:none;
 }
 
-/* ── WAVE BAWAH ── */
 .wave-container{
   position:fixed;left:0;bottom:-5px;
   width:100%;height:200px;z-index:1;pointer-events:none;
@@ -147,6 +145,11 @@ body::before{
   font-size:13px;font-weight:600;
   color:#344054;margin-bottom:6px;
 }
+.login-error{
+  margin-bottom:14px;padding:10px 12px;
+  border:1px solid #fecaca;border-radius:8px;
+  background:#fef2f2;color:#b91c1c;font-size:12px;line-height:1.5;
+}
 
 /* ── INPUT ── */
 .input-wrapper{position:relative;}
@@ -254,8 +257,7 @@ body::before{
 </head>
 <body>
 
-<!-- WAVE -->
-<div class="wave-container">
+<div class="wave-container" aria-hidden="true">
   <div class="wave wave-1"></div>
   <div class="wave wave-2"></div>
   <div class="wave wave-3"></div>
@@ -286,19 +288,23 @@ body::before{
   <div class="login-card">
     <h2 class="login-title">Selamat Datang Kembali</h2>
 
+    @if ($errors->any())
+      <div class="login-error" role="alert">{{ $errors->first() }}</div>
+    @endif
+
     <form action="{{ route('login') }}" method="POST">
       @csrf
 
       <!-- EMAIL -->
       <div class="form-group">
-        <label class="form-label" for="email">Email atau Username</label>
+        <label class="form-label" for="email">Email</label>
         <div class="input-wrapper">
           <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="8" r="5"/>
             <path d="M20 21a8 8 0 1 0-16 0"/>
           </svg>
-          <input type="text" id="email" name="email" class="form-input"
-                 placeholder="Masukkan email atau username" required>
+             <input type="email" id="email" name="email" class="form-input"
+               value="{{ old('email') }}" placeholder="Masukkan email" autocomplete="username" required>
         </div>
       </div>
 
@@ -311,8 +317,8 @@ body::before{
               <rect x="3" y="11" width="18" height="11" rx="2"/>
               <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
             </svg>
-            <input type="password" id="password" name="password" class="form-input"
-                   placeholder="Masukkan Kata Sandi" required>
+                 <input type="password" id="password" name="password" class="form-input"
+                   placeholder="Masukkan Kata Sandi" autocomplete="current-password" required>
           </div>
           <button type="button" class="toggle-password" onclick="togglePassword()" aria-label="Tampilkan kata sandi">
             <svg id="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

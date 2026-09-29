@@ -2,48 +2,59 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\View\View;
 
 class AuthController extends Controller
 {
-    /**
-     * Menampilkan halaman login
-     */
-    public function showLoginForm()
+    public function showLoginForm(): View|RedirectResponse
     {
+        if (Auth::check()) {
+            return redirect()->route($this->dashboardRouteForRole(Auth::user()->role));
+        }
+
         return view('auth.login');
     }
 
-    /**
-     * Proses login
-     */
-    public function login(Request $request)
+    public function login(Request $request): RedirectResponse
     {
-        // TODO: logika login sesungguhnya
-        // $credentials = $request->validate([
-        //     'email' => 'required|email',
-        //     'password' => 'required',
-        // ]);
-        
-        // if (Auth::attempt($credentials)) {
-        //     $request->session()->regenerate();
-        //     return redirect()->intended(route('dashboard'));
-        // }
-        
-        // return back()->withErrors([
-        //     'email' => 'Email atau password salah.',
-        // ])->onlyInput('email');
-        
-        return redirect()->route('dashboard');
+        $credentials = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+            'password' => ['required', 'string', 'max:255'],
+        ]);
+
+        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+            return back()
+                ->withErrors(['email' => 'Email, kata sandi, atau jenis akun tidak sesuai.'])
+                ->onlyInput('email');
+        }
+
+        $request->session()->regenerate();
+
+        return redirect()->intended(route($this->dashboardRouteForRole(Auth::user()->role)));
     }
 
-    /**
-     * Menampilkan halaman register (placeholder)
-     */
-    public function showRegisterForm()
+    public function logout(Request $request): RedirectResponse
     {
-        // TODO: buat view('auth.register') setelah halaman daftar dibuat
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
         return redirect()->route('login');
+    }
+
+    public function showRegisterForm(): RedirectResponse
+    {
+        return redirect()->route('login');
+    }
+
+    private function dashboardRouteForRole(string $role): string
+    {
+        return match ($role) {
+            'admin' => 'admin.dashboard',
+            'operator' => 'operator.dashboard',
+        };
     }
 }

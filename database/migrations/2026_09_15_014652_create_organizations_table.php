@@ -11,6 +11,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (Schema::hasTable('organizations')) {
+            return;
+        }
+
         Schema::create('organizations', function (Blueprint $table) {
             $table->id();
             $table->timestamps();
@@ -22,6 +26,8 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('organizations');
+        if (Schema::hasTable('organizations') && Schema::getColumnListing('organizations') === ['id', 'created_at', 'updated_at']) {
+            Schema::drop('organizations');
+        }
     }
 };

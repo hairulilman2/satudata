@@ -591,6 +591,40 @@ img{max-width:100%;display:block;}
 
 .page-fade{animation:page-in .5s var(--ease);}
 @keyframes page-in{from{opacity:0;}to{opacity:1;}}
+body.dark .dataset-hero{
+  background:linear-gradient(120deg,#111b35 0%,#142344 55%,#17294b 100%);
+  border-color:#263653;
+}
+body.dark .dataset-hero .hero-text h1{color:#9db9ff;}
+body.dark .dataset-hero .hero-text p{color:#c1cbe0;}
+body.dark .dataset-hero .hero-photo::after{
+  background:linear-gradient(100deg,#111b35 0%,rgba(17,27,53,0) 30%);
+}
+body.dark .filter-bar,
+body.dark .dataset-card{
+  background:#111b35;
+  border-color:#1e2a47;
+  box-shadow:0 2px 12px rgba(0,0,0,.12);
+}
+body.dark .filter-label,
+body.dark .section-title,
+body.dark .card-title{color:#e4eaf5;}
+body.dark .filter-controls select,
+body.dark .search-input{
+  background:#0b1020;
+  border-color:#354362;
+  color:#e4eaf5;
+  color-scheme:dark;
+}
+body.dark .filter-controls select option{background:#111b35;color:#e4eaf5;}
+body.dark .search-input::placeholder{color:#8998b6;}
+body.dark .card-desc{color:#aab6cc;}
+body.dark .card-meta{color:#8998b6;}
+body.dark .card-icon{background:#1b2d50;}
+body.dark .empty-state h3{color:#c1cbe0;}
+body.dark .empty-state p{color:#8998b6;}
+body.dark .empty-state svg{color:#50617f;}
+body.dark .site-footer{background:linear-gradient(135deg,#08132e 0%,#102750 100%);}
 </style>
 </head>
 <body class="page-fade">

@@ -787,6 +787,47 @@ img{max-width:100%;display:block;}
 
 .page-fade{animation:page-in .5s var(--ease);}
 @keyframes page-in{from{opacity:0;}to{opacity:1;}}
+body.dark .organisasi-hero{
+  background:linear-gradient(120deg,#111b35 0%,#142344 55%,#17294b 100%);
+  border-color:#263653;
+}
+body.dark .organisasi-hero .hero-icon{background:#1b2d50;color:#79a6ff;}
+body.dark .organisasi-hero .hero-text h1{color:#9db9ff;}
+body.dark .organisasi-hero .hero-text p{color:#c1cbe0;}
+body.dark .organisasi-hero .hero-photo::after{
+  background:linear-gradient(100deg,#111b35 0%,rgba(17,27,53,0) 30%);
+}
+body.dark .filter-bar,
+body.dark .org-card{
+  background:#111b35;
+  border-color:#1e2a47;
+  box-shadow:0 2px 12px rgba(0,0,0,.12);
+}
+body.dark .section-title,
+body.dark .filter-label,
+body.dark .org-title,
+body.dark .org-stats strong{color:#e4eaf5;}
+body.dark .filter-dropdown select,
+body.dark .search-box input,
+body.dark .btn-reset{
+  background-color:#0b1020;
+  border-color:#354362;
+  color:#e4eaf5;
+  color-scheme:dark;
+}
+body.dark .filter-dropdown select option{background:#111b35;color:#e4eaf5;}
+body.dark .filter-dropdown select{background-image:url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%23aab6cc' stroke-width='1.67' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");}
+body.dark .search-box input::placeholder{color:#8998b6;}
+body.dark .btn-reset:hover{background:#172443;border-color:#5b8bff;color:#9db9ff;}
+body.dark .org-icon{background:#1b2d50;}
+body.dark .org-title{color:#e4eaf5;}
+body.dark .org-type{background:#202d49;color:#b5c1d8;}
+body.dark .org-stats{border-color:#263653;color:#aab6cc;}
+body.dark .org-stats svg{color:#8998b6;}
+body.dark .empty-state h3{color:#c1cbe0;}
+body.dark .empty-state p{color:#8998b6;}
+body.dark .empty-state svg{color:#50617f;}
+body.dark .site-footer{background:linear-gradient(135deg,#08132e 0%,#102750 100%);}
 </style>
 </head>
 <body class="page-fade">
