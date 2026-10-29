@@ -18,3 +18,14 @@ it('creates one usable administrator when seeded repeatedly', function (): void 
 
     $this->assertDatabaseCount('users', 1);
 });
+
+it('allows the seeded administrator to sign in and reach the administrator dashboard', function (): void {
+    $this->seed(DatabaseSeeder::class);
+
+    $this->post('/login', [
+        'email' => 'admin@satudata.com',
+        'password' => 'password12',
+    ])->assertRedirect(route('admin.dashboard'));
+
+    $this->get(route('admin.dashboard'))->assertOk()->assertSee('Dashboard Admin');
+});

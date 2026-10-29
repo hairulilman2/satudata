@@ -1,0 +1,100 @@
+<?php
+
+use App\Http\Controllers\Admin\AdminReportController;
+use App\Models\Organization;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
+it('shows the report center and its four export options to administrators', function (): void {
+    $admin = User::factory()->create([
+        'email' => 'admin@example.test',
+        'role' => 'admin',
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.pages.show', 'cetak-laporan'))
+        ->assertOk()
+        ->assertSee('Pusat Laporan')
+        ->assertSee('Laporan Pengguna')
+        ->assertSee('Laporan OPD')
+        ->assertSee('Laporan Sumber Data')
+        ->assertSee('Izin Rekomendasi')
+        ->assertSee(route('admin.reports.export', ['pengguna', 'pdf']))
+        ->assertSee(route('admin.reports.export', ['opd', 'csv']))
+        ->assertSee('aria-current="page"', false);
+});
+
+it('exports operator data as spreadsheet-safe CSV', function (): void {
+    $admin = User::factory()->create([
+        'email' => 'admin@example.test',
+        'role' => 'admin',
+    ]);
+    $organization = Organization::query()->create([
+        'code' => '001',
+        'name' => 'Dinas Pendidikan',
+    ]);
+    User::factory()->create([
+        'name' => '=HYPERLINK("https://example.test")',
+        'email' => 'operator@example.test',
+        'role' => 'operator',
+        'organization_id' => $organization->id,
+    ]);
+
+    $response = $this->actingAs($admin)
+        ->get(route('admin.reports.export', ['pengguna', 'csv']));
+
+    $response->assertOk()
+        ->assertDownload('laporan-pengguna-'.now()->format('Ymd').'.csv');
+
+    $content = $response->streamedContent();
+    expect($content)
+        ->toContain("\xEF\xBB\xBF")
+        ->toContain('Nama Pengguna')
+        ->toContain('Perangkat Daerah')
+        ->toContain("'=HYPERLINK")
+        ->toContain('operator@example.test')
+        ->toContain('DINAS PENDIDIKAN');
+});
+
+it('provides a CSV export for every report card', function (): void {
+    $admin = User::factory()->create([
+        'email' => 'admin@example.test',
+        'role' => 'admin',
+    ]);
+
+    $this->actingAs($admin);
+
+    foreach (array_keys(AdminReportController::REPORTS) as $report) {
+        $response = $this->get(route('admin.reports.export', [$report, 'csv']));
+
+        $response->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+        expect($response->streamedContent())->toStartWith("\xEF\xBB\xBF");
+    }
+});
+
+it('renders a printable report and restricts report exports to administrators', function (): void {
+    $admin = User::factory()->create([
+        'email' => 'admin@example.test',
+        'role' => 'admin',
+    ]);
+    $operator = User::factory()->create([
+        'email' => 'operator@example.test',
+        'role' => 'operator',
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.reports.export', ['opd', 'pdf']))
+        ->assertOk()
+        ->assertSee('Laporan OPD')
+        ->assertSee('Cetak / Simpan PDF')
+        ->assertSee('window.print()', false)
+        ->assertSee('<script nonce=', false);
+
+    $this->actingAs($operator)
+        ->get(route('admin.reports.export', ['opd', 'csv']))
+        ->assertForbidden();
+});

@@ -18,7 +18,13 @@ it('logs an administrator into the administrator dashboard', function (): void {
         'password' => 'correct-password',
     ])->assertRedirect(route('admin.dashboard'));
 
-    $this->get(route('admin.dashboard'))->assertOk()->assertSee('Dashboard Admin');
+    $this->get(route('admin.dashboard'))
+        ->assertOk()
+        ->assertSee('Dashboard Monitoring Data Statistik')
+        ->assertSee('Perlu tindakan Admin')
+        ->assertSee('Matriks Kepatuhan OPD')
+        ->assertDontSee('adminLeafletMap')
+        ->assertDontSee('Ringkasan portal');
 });
 
 it('logs an operator into the operator dashboard', function (): void {
@@ -38,6 +44,7 @@ it('logs an operator into the operator dashboard', function (): void {
 
 it('does not require role selection on the login page', function (): void {
     $user = User::factory()->create([
+        'email' => 'operator@example.test',
         'password' => Hash::make('correct-password'),
         'role' => 'operator',
     ]);
@@ -50,6 +57,20 @@ it('does not require role selection on the login page', function (): void {
     ])->assertRedirect(route('operator.dashboard'));
 
     $this->assertAuthenticatedAs($user);
+});
+
+it('adds security headers and a nonce to inline scripts', function (): void {
+    $response = $this->get(route('dashboard'));
+    $contentSecurityPolicy = $response->headers->get('Content-Security-Policy');
+
+    $response->assertOk()
+        ->assertHeader('X-Frame-Options', 'DENY')
+        ->assertHeader('X-Content-Type-Options', 'nosniff')
+        ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+        ->assertHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+
+    expect($contentSecurityPolicy)->toContain("script-src 'self' 'nonce-");
+    expect($response->getContent())->toMatch('/<script nonce="[A-Za-z0-9]{40}">/');
 });
 
 it('prevents administrators and operators from opening each other dashboards', function (): void {

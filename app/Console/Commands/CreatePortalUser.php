@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Support\PortalAccess;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
@@ -52,6 +53,10 @@ class CreatePortalUser extends Command
         $user->save();
 
         $this->info("Akun {$role} berhasil dibuat.");
+
+        if (! PortalAccess::allows($email)) {
+            $this->warn('Email ini belum ada di daftar akses portal (PORTAL_ALLOWED_EMAILS), akun tidak bisa login sampai emailnya ditambahkan.');
+        }
 
         return self::SUCCESS;
     }

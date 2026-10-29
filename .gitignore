@@ -21,6 +21,11 @@
 /storage/*.key
 /storage/pail
 /vendor
+/resources/views/admin/*
+!/resources/views/admin/data-induk.blade.php
+!/resources/views/admin/data-statistik.blade.php
+!/resources/views/admin/data-statistik-review.blade.php
+!/resources/views/admin/kategori.blade.php
 _ide_helper.php
 Homestead.json
 Homestead.yaml

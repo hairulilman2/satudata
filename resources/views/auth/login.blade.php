@@ -32,17 +32,6 @@ body::before{
   z-index:0;pointer-events:none;
 }
 
-.wave-container{
-  position:fixed;left:0;bottom:-5px;
-  width:100%;height:200px;z-index:1;pointer-events:none;
-  overflow:hidden;
-  transform:rotate(180deg);
-}
-.wave{position:absolute;left:-5%;width:110%;border-radius:50% 50% 0 0;}
-.wave-1{bottom:-100px;height:200px;background:#1e5cf0;transform:rotate(-2deg);}
-.wave-2{bottom:-110px;height:190px;background:#2563eb;transform:rotate(3deg);}
-.wave-3{bottom:-120px;height:180px;background:#1d4ed8;transform:rotate(-1deg);}
-
 /* ── TOMBOL KEMBALI (PANAH) ── */
 .back-btn{
   position:fixed;top:22px;left:22px;z-index:100;
@@ -257,12 +246,6 @@ body::before{
 </head>
 <body>
 
-<div class="wave-container" aria-hidden="true">
-  <div class="wave wave-1"></div>
-  <div class="wave wave-2"></div>
-  <div class="wave wave-3"></div>
-</div>
-
 <!-- TOMBOL KEMBALI (PANAH) -->
 <a href="{{ url('/') }}" class="back-btn" title="Kembali ke Dashboard">
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -320,7 +303,7 @@ body::before{
                  <input type="password" id="password" name="password" class="form-input"
                    placeholder="Masukkan Kata Sandi" autocomplete="current-password" required>
           </div>
-          <button type="button" class="toggle-password" onclick="togglePassword()" aria-label="Tampilkan kata sandi">
+          <button type="button" class="toggle-password" id="toggle-password" aria-label="Tampilkan kata sandi">
             <svg id="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
               <circle cx="12" cy="12" r="3"/>
@@ -357,7 +340,7 @@ body::before{
         </svg>
         <div>
           <strong>Akses aman dengan akun terverifikasi</strong>
-          <span>Kami menjaga keamanan data dan informasi anda</span>
+          <span>Hanya yang di beri akses yang boleh masuk </span>
         </div>
       </div>
       <div class="security-check">
@@ -370,21 +353,18 @@ body::before{
   </div><!-- /card -->
 </div><!-- /container -->
 
-<script>
-function togglePassword(){
-  const p=document.getElementById('password');
-  const e=document.getElementById('eye-icon');
-  if(p.type==='password'){
-    p.type='text';
-    e.innerHTML=`<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
-    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
-    <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
-    <line x1="1" y1="1" x2="23" y2="23"/>`;
-  } else {
-    p.type='password';
-    e.innerHTML=`<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>`;
-  }
-}
+<script nonce="{{ $cspNonce }}">
+document.getElementById('toggle-password').addEventListener('click', function () {
+  const password = document.getElementById('password');
+  const eyeIcon = document.getElementById('eye-icon');
+  const showPassword = password.type === 'password';
+
+  password.type = showPassword ? 'text' : 'password';
+  this.setAttribute('aria-label', showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+  eyeIcon.innerHTML = showPassword
+    ? '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>'
+    : '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>';
+});
 </script>
 </body>
 </html>

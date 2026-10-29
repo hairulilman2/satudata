@@ -95,7 +95,7 @@ $text = $text ?? 'SATUDATA SULTENG';
     #content.show { opacity: 1; }
 </style>
 
-<script>
+<script nonce="{{ $cspNonce }}">
     (function () {
         const brandEl = document.getElementById('brand-text');
         const waveDelayStep = 0.08;
@@ -120,8 +120,6 @@ $text = $text ?? 'SATUDATA SULTENG';
             content?.classList.add('show');
         }
 
-        window.addEventListener('load', () => {
-            setTimeout(hideLoader, 1200);
-        });
+        setTimeout(hideLoader, 1200);
     })();
 </script>

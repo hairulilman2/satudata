@@ -16,7 +16,7 @@ class DashboardController extends Controller
         // 'totalOrganisasi' => \App\Models\Organization::count(),
         // 'totalPengunjung' => \App\Models\Visitor::count(),
         
-        return view('dashboard.dashboard', [
+        return view('landing.home', [
             'totalDataset'    => 0,
             'totalOrganisasi' => 0,
             'totalPengunjung' => 0,
