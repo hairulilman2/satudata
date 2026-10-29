@@ -12,15 +12,9 @@
 html{width:100%;height:100%;}
 body{
   font-family:"Inter","Segoe UI",sans-serif;
-  background-image:url('{{ asset("image/kantor gubernur.jpeg") }}');
-  background-size:cover;
-  background-position:center;
-  background-repeat:no-repeat;
-  background-attachment:fixed;
+  background:#fff;
   height:100vh;
-  display:flex;
-  justify-content:center;
-  align-items:center;
+  height:100svh;
   position:relative;
   overflow:hidden;
 }
@@ -37,26 +31,26 @@ body::before{
   position:fixed;top:22px;left:22px;z-index:100;
   display:inline-flex;align-items:center;gap:9px;
   height:48px;padding:0 16px;
-  background:#1c5cf0;
+  background:rgba(255,255,255,.94);
   border:none;
   border-radius:999px;
-  color:#fff;
+  color:#1c5cf0;
   font-family:inherit;font-size:14px;font-weight:600;
   text-decoration:none;
-  box-shadow:0 6px 20px rgba(28,92,240,.42);
+  box-shadow:0 8px 24px rgba(16,24,40,.18);
   transition:all .3s ease;
   overflow:hidden;
   width:48px;
 }
 .back-btn:hover{
-  background:#1447c9;
-  transform:translateX(-3px);
+  background:#fff;
+  transform:translateX(-2px);
   width:auto;
   padding:0 20px 0 16px;
 }
 .back-btn svg{
   width:20px;height:20px;
-  stroke:#fff;
+  stroke:#1c5cf0;
   fill:none;
   stroke-width:2.5;
   stroke-linecap:round;
@@ -78,61 +72,176 @@ body::before{
 /* ── CONTAINER UTAMA ── */
 .login-container{
   position:relative;z-index:5;
-  width:100%;max-width:460px;
-  padding:20px 20px;
-  margin:auto;
-  display:flex;flex-direction:column;align-items:center;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  width:100%;
+  height:100vh;
+  height:100svh;
+  overflow:hidden;
 }
 
-/* ── HEADER (logo + judul, di LUAR card) ── */
+/* ── PANEL BRAND ── */
 .login-header{
+  position:relative;
+  isolation:isolate;
+  min-width:0;
+  padding:40px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
   text-align:center;
-  margin-bottom:12px;
+  overflow:hidden;
+  background-image:linear-gradient(145deg,rgba(6,24,57,.76),rgba(7,75,153,.65) 52%,rgba(4,105,202,.72)),url('{{ asset("image/gubenur 2.jpg") }}');
+  background-position:center;
+  background-size:cover;
+  background-repeat:no-repeat;
+}
+.login-header::before,
+.login-header::after{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  width:min(38vw,440px);
+  aspect-ratio:1;
+  border:1px solid rgba(255,255,255,.2);
+  border-radius:50%;
+  pointer-events:none;
+}
+.login-header::before{
+  top:-22%;
+  left:-18%;
+  box-shadow:0 0 0 34px rgba(255,255,255,.035),0 0 0 68px rgba(255,255,255,.025);
+}
+.login-header::after{
+  right:-24%;
+  bottom:-38%;
+  width:min(46vw,520px);
+  border-color:rgba(255,255,255,.14);
+  box-shadow:0 0 0 38px rgba(255,255,255,.03);
 }
 .login-logo{
-  width:56px;height:56px;
-  margin:0 auto 6px;
+  position:relative;
+  z-index:1;
+  width:88px;height:88px;
+  margin:0 auto 20px;
+  padding:12px;
+  border:1px solid rgba(255,255,255,.62);
+  border-radius:24px;
+  background:rgba(255,255,255,.94);
+  box-shadow:0 16px 36px rgba(0,0,0,.18);
 }
 .login-logo img{
   width:100%;height:100%;object-fit:contain;
-  filter:drop-shadow(0 4px 8px rgba(0,0,0,.25));
+}
+.brand-label{
+  position:relative;
+  z-index:1;
+  display:inline-flex;
+  align-items:center;
+  gap:9px;
+  margin-bottom:22px;
+  padding:8px 13px;
+  border:1px solid rgba(255,255,255,.28);
+  border-radius:999px;
+  background:rgba(255,255,255,.12);
+  color:rgba(255,255,255,.94);
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:1.35px;
+  text-transform:uppercase;
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+}
+.brand-label::before{
+  content:"";
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:#91f2c5;
+  box-shadow:0 0 0 4px rgba(145,242,197,.16),0 0 12px rgba(145,242,197,.7);
 }
 .login-header h1{
-  font-size:16px;font-weight:800;
-  letter-spacing:0.8px;color:#1447c9;
-  margin-bottom:3px;
+  position:relative;
+  z-index:1;
+  font-size:clamp(22px,2.4vw,32px);font-weight:800;
+  letter-spacing:1.8px;color:#fff;
+  margin-bottom:10px;
+  text-shadow:0 2px 14px rgba(0,0,0,.2);
 }
 .login-header p{
-  font-size:10px;font-weight:700;
-  color:#101828;text-transform:uppercase;
-  letter-spacing:.5px;
+  position:relative;
+  z-index:1;
+  max-width:320px;
+  font-size:14px;font-weight:500;
+  color:rgba(255,255,255,.86);
+  line-height:1.7;
+  letter-spacing:.2px;
+}
+.brand-tagline{
+  position:relative;
+  z-index:1;
+  max-width:350px;
+  margin-top:26px;
+  padding-top:22px;
+  color:rgba(255,255,255,.8);
+  font-size:13px;
+  font-weight:400;
+  line-height:1.75;
+}
+.brand-tagline::before{
+  content:"";
+  position:absolute;
+  top:0;
+  left:50%;
+  width:42px;
+  height:2px;
+  transform:translateX(-50%);
+  border-radius:2px;
+  background:linear-gradient(90deg,rgba(255,255,255,.28),#fff,rgba(255,255,255,.28));
 }
 
-/* ── CARD (diperbesar) ── */
+/* ── PANEL LOGIN ── */
+.login-panel{
+  min-width:0;
+  padding:40px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:#fff;
+}
+
+/* ── CARD ── */
 .login-card{
-  width:100%;
-  background:rgba(255,255,255,.94);
-  backdrop-filter:blur(14px);
-  -webkit-backdrop-filter:blur(14px);
-  border-radius:16px;
-  padding:26px 26px 22px;
-  border:1px solid rgba(255,255,255,.8);
-  box-shadow:0 20px 56px rgba(0,0,0,.2);
+  position:relative;
+  width:min(100%,420px);
+  padding:40px;
+  border:1px solid #eef2f7;
+  border-radius:20px;
+  background:#fff;
+  box-shadow:0 24px 70px rgba(16,24,40,.08),0 3px 10px rgba(16,24,40,.035);
 }
 
 /* ── JUDUL CARD ── */
 .login-title{
-  font-size:16px;font-weight:700;
-  color:#101828;text-align:center;
-  margin-bottom:16px;
+  font-size:25px;font-weight:800;
+  color:#101828;text-align:left;
+  letter-spacing:-.7px;
+  margin-bottom:8px;
+}
+.login-subtitle{
+  margin-bottom:26px;
+  color:#667085;
+  font-size:14px;
+  line-height:1.5;
 }
 
 /* ── FORM GROUP ── */
-.form-group{margin-bottom:12px;}
+.form-group{margin-bottom:18px;}
 .form-label{
   display:block;
-  font-size:13px;font-weight:600;
-  color:#344054;margin-bottom:6px;
+  font-size:12px;font-weight:600;
+  color:#344054;margin-bottom:8px;
 }
 .login-error{
   margin-bottom:14px;padding:10px 12px;
@@ -143,16 +252,16 @@ body::before{
 /* ── INPUT ── */
 .input-wrapper{position:relative;}
 .input-icon{
-  position:absolute;left:14px;top:50%;
+  position:absolute;left:16px;top:50%;
   transform:translateY(-50%);
   width:17px;height:17px;color:#98a2b3;z-index:2;
 }
 .form-input{
-  width:100%;height:42px;
-  padding:0 40px 0 40px;
-  border:1.5px solid #d0d5dd;
-  border-radius:8px;
-  background:rgba(255,255,255,.9);
+  width:100%;height:52px;
+  padding:0 44px 0 44px;
+  border:1px solid #d0d5dd;
+  border-radius:12px;
+  background:#fff;
   color:#101828;
   font-family:inherit;font-size:13px;
   outline:none;transition:.2s ease;
@@ -160,9 +269,10 @@ body::before{
 .form-input::placeholder{color:#98a2b3;}
 .form-input:focus{
   border-color:#1c5cf0;
-  box-shadow:0 0 0 3px rgba(28,92,240,.12);
+  box-shadow:0 0 0 4px rgba(28,92,240,.1);
   background:#fff;
 }
+.input-wrapper:focus-within .input-icon{color:#1c5cf0;}
 
 /* ── PASSWORD ── */
 .password-wrapper{position:relative;}
@@ -170,7 +280,7 @@ body::before{
   position:absolute;right:12px;top:50%;
   transform:translateY(-50%);
   border:none;background:transparent;
-  color:#667085;cursor:pointer;
+  color:#98a2b3;cursor:pointer;
   padding:4px;z-index:5;
   display:flex;align-items:center;
 }
@@ -182,11 +292,11 @@ body::before{
   display:flex;align-items:center;
   justify-content:space-between;
   gap:12px;flex-wrap:wrap;
-  margin:5px 0 14px;
+  margin:4px 0 16px;
 }
 .remember-me{display:flex;align-items:center;gap:7px;}
 .remember-me input[type="checkbox"]{
-  width:16px;height:16px;
+  width:17px;height:17px;
   accent-color:#1c5cf0;cursor:pointer;
 }
 .remember-me label{font-size:13px;color:#475467;cursor:pointer;}
@@ -198,49 +308,68 @@ body::before{
 
 /* ── LOGIN BUTTON ── */
 .btn-login{
-  width:100%;height:42px;
-  border:none;border-radius:8px;
-  background:#1c5cf0;color:#fff;
+  width:100%;height:50px;
+  border:none;border-radius:12px;
+  background:linear-gradient(100deg,#1458df,#0879e8);color:#fff;
   font-family:inherit;font-size:14px;font-weight:600;
   cursor:pointer;
   display:flex;align-items:center;justify-content:center;gap:8px;
-  box-shadow:0 6px 16px rgba(28,92,240,.32);
+  box-shadow:0 10px 22px rgba(8,92,220,.22);
   transition:.25s ease;
   margin-bottom:14px;
 }
-.btn-login:hover{background:#1447c9;transform:translateY(-1px);}
+.btn-login:hover{background:linear-gradient(100deg,#1049c4,#0668cb);transform:translateY(-1px);box-shadow:0 12px 26px rgba(8,92,220,.28);}
 .btn-login svg{width:17px;height:17px;}
 
 /* ── SECURITY ── */
 .security-info{
   display:flex;align-items:center;justify-content:space-between;gap:10px;
   padding:12px 14px;
-  background:rgba(239,246,255,.95);
-  border:1px solid #bfdbfe;
-  border-radius:8px;
-  color:#475569;
+  background:#f6f9ff;
+  border:1px solid #e4ecfb;
+  border-radius:12px;
+  color:#667085;
   font-size:11.5px;line-height:1.5;
 }
 .security-left{display:flex;align-items:center;gap:10px;}
 .security-info > .security-left > svg{width:20px;height:20px;color:#1c5cf0;flex-shrink:0;}
 .security-info strong{
-  display:block;color:#1e40af;
+  display:block;color:#1d4ed8;
   margin-bottom:2px;font-size:12.5px;font-weight:700;
 }
 .security-check{
   width:30px;height:30px;border-radius:50%;
-  background:#1c5cf0;display:flex;
+  background:#e4edff;display:flex;
   align-items:center;justify-content:center;flex-shrink:0;
 }
-.security-check svg{width:15px;height:15px;color:#fff;stroke-width:2.5;}
+.security-check svg{width:15px;height:15px;color:#1c5cf0;stroke-width:2.5;}
 
 /* ── RESPONSIVE ── */
-@media(max-width:560px){
-  .login-container{max-width:100%;padding:16px 16px;}
-  .login-card{padding:22px 18px 18px;border-radius:14px;}
-  .login-title{font-size:18px;margin-bottom:18px;}
+@media(max-width:760px){
+  .login-container{
+    grid-template-columns:1fr;
+  }
+  .login-header{
+    display:none;
+  }
+  .login-panel{
+    height:100%;
+    padding:24px 20px;
+    border-radius:0;
+  }
+  .login-card{padding:26px 22px;border-radius:18px;}
+  .login-title{font-size:22px;}
   .back-btn{padding:0 16px 0 13px;height:44px;font-size:13px;top:16px;left:16px;}
-  .login-logo{width:64px;height:64px;}
+}
+@media(max-height:700px){
+  .login-panel{padding-top:16px;padding-bottom:16px;}
+  .login-card{padding-top:20px;padding-bottom:20px;}
+  .login-subtitle{margin-bottom:16px;}
+  .form-group{margin-bottom:12px;}
+  .form-input{height:44px;}
+  .form-options{margin-bottom:12px;}
+  .btn-login{height:42px;margin-bottom:10px;}
+  .security-info{padding:8px 10px;}
 }
 </style>
 </head>
@@ -258,18 +387,22 @@ body::before{
 <!-- CONTAINER -->
 <div class="login-container">
 
-  <!-- HEADER di luar card -->
+  <!-- PANEL BRAND -->
   <div class="login-header">
+    <span class="brand-label">Portal Data Sulawesi Tengah</span>
     <div class="login-logo">
       <img src="{{ asset('image/logo-sulteng.png') }}" alt="Logo Sulawesi Tengah">
     </div>
     <h1>SATU DATA</h1>
     <p>Provinsi Sulawesi Tengah</p>
+    <div class="brand-tagline">Mengenal Sulawesi Tengah melalui data yang terpadu dan mudah diakses.</div>
   </div>
 
-  <!-- CARD -->
-  <div class="login-card">
-    <h2 class="login-title">Selamat Datang Kembali</h2>
+  <!-- PANEL LOGIN -->
+  <main class="login-panel">
+    <div class="login-card">
+    <h2 class="login-title">Halo!</h2>
+    <p class="login-subtitle">Masuk untuk melanjutkan ke Satu Data Sulteng.</p>
 
     @if ($errors->any())
       <div class="login-error" role="alert">{{ $errors->first() }}</div>
@@ -283,11 +416,11 @@ body::before{
         <label class="form-label" for="email">Email</label>
         <div class="input-wrapper">
           <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="8" r="5"/>
-            <path d="M20 21a8 8 0 1 0-16 0"/>
+            <rect x="3" y="5" width="18" height="14" rx="2"/>
+            <path d="m3 7 9 6 9-6"/>
           </svg>
              <input type="email" id="email" name="email" class="form-input"
-               value="{{ old('email') }}" placeholder="Masukkan email" autocomplete="username" required>
+               value="{{ old('email') }}" placeholder="Alamat email" autocomplete="username" required>
         </div>
       </div>
 
@@ -301,7 +434,7 @@ body::before{
               <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
             </svg>
                  <input type="password" id="password" name="password" class="form-input"
-                   placeholder="Masukkan Kata Sandi" autocomplete="current-password" required>
+                   placeholder="Kata sandi" autocomplete="current-password" required>
           </div>
           <button type="button" class="toggle-password" id="toggle-password" aria-label="Tampilkan kata sandi">
             <svg id="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -340,7 +473,7 @@ body::before{
         </svg>
         <div>
           <strong>Akses aman dengan akun terverifikasi</strong>
-          <span>Hanya yang di beri akses yang boleh masuk </span>
+          <span>Hanya pengguna berwenang yang dapat masuk.</span>
         </div>
       </div>
       <div class="security-check">
@@ -350,7 +483,8 @@ body::before{
       </div>
     </div>
 
-  </div><!-- /card -->
+    </div><!-- /card -->
+  </main><!-- /panel login -->
 </div><!-- /container -->
 
 <script nonce="{{ $cspNonce }}">
