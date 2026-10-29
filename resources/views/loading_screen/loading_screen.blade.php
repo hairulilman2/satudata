@@ -28,6 +28,9 @@ $text = $text ?? 'SATUDATA SULTENG';
         z-index: 9999;
         transition: opacity .6s ease, visibility .6s ease;
     }
+    body.dark #loader {
+        background: #0b1020;
+    }
     #loader.hide {
         opacity: 0;
         visibility: hidden;
@@ -68,9 +71,18 @@ $text = $text ?? 'SATUDATA SULTENG';
     }
     #brand-text span.space { width: .6em; }
 
+    body.dark #brand-text span { color: #8998b6; }
+
     @keyframes wave {
         0%, 100% { color: #afafaf; }
         50%      { color: #4078ab; }
+    }
+    body.dark #brand-text span {
+        animation-name: wave-dark;
+    }
+    @keyframes wave-dark {
+        0%, 100% { color: #8998b6; }
+        50%      { color: #79a6ff; }
     }
     @keyframes fadeInLogo { to { opacity: 1; transform: translateY(0) scale(1); } }
     @keyframes fadeInText { to { opacity: 1; } }
@@ -83,7 +95,7 @@ $text = $text ?? 'SATUDATA SULTENG';
     #content.show { opacity: 1; }
 </style>
 
-<script>
+<script nonce="{{ $cspNonce }}">
     (function () {
         const brandEl = document.getElementById('brand-text');
         const waveDelayStep = 0.08;
@@ -108,8 +120,6 @@ $text = $text ?? 'SATUDATA SULTENG';
             content?.classList.add('show');
         }
 
-        window.addEventListener('load', () => {
-            setTimeout(hideLoader, 1200);
-        });
+        setTimeout(hideLoader, 1200);
     })();
 </script>

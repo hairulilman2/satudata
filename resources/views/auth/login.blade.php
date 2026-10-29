@@ -25,7 +25,10 @@ body{
   overflow:hidden;
 }
 
+<<<<<<< HEAD
 
+=======
+>>>>>>> test
 body::before{
   content:"";
   position:fixed;inset:0;
@@ -33,6 +36,7 @@ body::before{
   z-index:0;pointer-events:none;
 }
 
+<<<<<<< HEAD
 /* WAVE */
 /* =========================================
    WAVE
@@ -109,6 +113,8 @@ body::before{
     stroke: rgba(147, 197, 253, 0.70);
     stroke-width: 2;
 }
+=======
+>>>>>>> test
 /* ── TOMBOL KEMBALI (PANAH) ── */
 .back-btn{
   position:fixed;top:22px;left:22px;z-index:100;
@@ -210,6 +216,11 @@ body::before{
   display:block;
   font-size:13px;font-weight:600;
   color:#344054;margin-bottom:6px;
+}
+.login-error{
+  margin-bottom:14px;padding:10px 12px;
+  border:1px solid #fecaca;border-radius:8px;
+  background:#fef2f2;color:#b91c1c;font-size:12px;line-height:1.5;
 }
 
 /* ── INPUT ── */
@@ -318,6 +329,7 @@ body::before{
 </head>
 <body>
 
+<<<<<<< HEAD
 <!-- WAVE -->
 <div class="bottom-wave">
 
@@ -380,6 +392,8 @@ body::before{
     </svg>
 
 </div>
+=======
+>>>>>>> test
 <!-- TOMBOL KEMBALI (PANAH) -->
 <a href="{{ url('/') }}" class="back-btn" title="Kembali ke Dashboard">
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -405,19 +419,23 @@ body::before{
   <div class="login-card">
     <h2 class="login-title">Selamat Datang Kembali</h2>
 
+    @if ($errors->any())
+      <div class="login-error" role="alert">{{ $errors->first() }}</div>
+    @endif
+
     <form action="{{ route('login') }}" method="POST">
       @csrf
 
       <!-- EMAIL -->
       <div class="form-group">
-        <label class="form-label" for="email">Email atau Username</label>
+        <label class="form-label" for="email">Email</label>
         <div class="input-wrapper">
           <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="8" r="5"/>
             <path d="M20 21a8 8 0 1 0-16 0"/>
           </svg>
-          <input type="text" id="email" name="email" class="form-input"
-                 placeholder="Masukkan email atau username" required>
+             <input type="email" id="email" name="email" class="form-input"
+               value="{{ old('email') }}" placeholder="Masukkan email" autocomplete="username" required>
         </div>
       </div>
 
@@ -430,10 +448,10 @@ body::before{
               <rect x="3" y="11" width="18" height="11" rx="2"/>
               <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
             </svg>
-            <input type="password" id="password" name="password" class="form-input"
-                   placeholder="Masukkan Kata Sandi" required>
+                 <input type="password" id="password" name="password" class="form-input"
+                   placeholder="Masukkan Kata Sandi" autocomplete="current-password" required>
           </div>
-          <button type="button" class="toggle-password" onclick="togglePassword()" aria-label="Tampilkan kata sandi">
+          <button type="button" class="toggle-password" id="toggle-password" aria-label="Tampilkan kata sandi">
             <svg id="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
               <circle cx="12" cy="12" r="3"/>
@@ -470,7 +488,7 @@ body::before{
         </svg>
         <div>
           <strong>Akses aman dengan akun terverifikasi</strong>
-          <span>Kami menjaga keamanan data dan informasi anda</span>
+          <span>Hanya yang di beri akses yang boleh masuk </span>
         </div>
       </div>
       <div class="security-check">
@@ -483,21 +501,18 @@ body::before{
   </div><!-- /card -->
 </div><!-- /container -->
 
-<script>
-function togglePassword(){
-  const p=document.getElementById('password');
-  const e=document.getElementById('eye-icon');
-  if(p.type==='password'){
-    p.type='text';
-    e.innerHTML=`<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
-    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
-    <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
-    <line x1="1" y1="1" x2="23" y2="23"/>`;
-  } else {
-    p.type='password';
-    e.innerHTML=`<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>`;
-  }
-}
+<script nonce="{{ $cspNonce }}">
+document.getElementById('toggle-password').addEventListener('click', function () {
+  const password = document.getElementById('password');
+  const eyeIcon = document.getElementById('eye-icon');
+  const showPassword = password.type === 'password';
+
+  password.type = showPassword ? 'text' : 'password';
+  this.setAttribute('aria-label', showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+  eyeIcon.innerHTML = showPassword
+    ? '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>'
+    : '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>';
+});
 </script>
 </body>
 </html>

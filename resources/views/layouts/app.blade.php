@@ -7,22 +7,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
+<meta name="csrf-token" content="{{ csrf_token() }}">
 @yield('styles')
 </head>
 <body class="page-fade">
-
-{{-- Loading Screen --}}
-@include('loading_screen.loading_screen')
-
 <div id="content">
-  @include('navbar.navbar')
-  
-  @yield('content')
-  
-  @yield('footer')
+	@yield('content')
 </div>
-
+@unless (request()->routeIs('dataset.show'))
+	@include('loading_screen.loading_screen')
+@endunless
 @yield('scripts')
 
 </body>

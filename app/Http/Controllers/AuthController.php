@@ -2,48 +2,89 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
+use App\Support\PortalAccess;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\View\View;
 
 class AuthController extends Controller
 {
-    /**
-     * Menampilkan halaman login
-     */
-    public function showLoginForm()
+    private const FAILED_MESSAGE = 'Email, kata sandi, atau jenis akun tidak sesuai.';
+
+    public function showLoginForm(): View|RedirectResponse
     {
+        if (Auth::check()) {
+            return redirect()->route($this->dashboardRouteForRole(Auth::user()->role));
+        }
+
         return view('auth.login');
     }
 
-    /**
-     * Proses login
-     */
-    public function login(Request $request)
+    public function login(Request $request): RedirectResponse
     {
-        // TODO: logika login sesungguhnya
-        // $credentials = $request->validate([
-        //     'email' => 'required|email',
-        //     'password' => 'required',
-        // ]);
-        
-        // if (Auth::attempt($credentials)) {
-        //     $request->session()->regenerate();
-        //     return redirect()->intended(route('dashboard'));
-        // }
-        
-        // return back()->withErrors([
-        //     'email' => 'Email atau password salah.',
-        // ])->onlyInput('email');
-        
-        return redirect()->route('dashboard');
+        $credentials = $request->validate([
+            'email' => ['required', 'string', 'email', 'max:255'],
+            'password' => ['required', 'string', 'max:255'],
+        ]);
+
+        $credentials['email'] = mb_strtolower(trim($credentials['email']));
+
+        if (! Auth::attempt($credentials + ['is_active' => true], $request->boolean('remember'))) {
+            return back()
+                ->withErrors(['email' => self::FAILED_MESSAGE])
+                ->onlyInput('email');
+        }
+
+        $user = Auth::user();
+
+        if (! $user instanceof User || ! PortalAccess::allowsUser($user)) {
+            Log::warning('Login ditolak karena akun tidak memiliki akses portal.', [
+                'email' => $credentials['email'],
+                'ip' => $request->ip(),
+                'daftar_akses_terisi' => PortalAccess::isConfigured(),
+            ]);
+
+            Auth::logout();
+
+            return back()
+                ->withErrors(['email' => PortalAccess::isConfigured()
+                    ? self::FAILED_MESSAGE
+                    : 'Akses portal belum dikonfigurasi. Isi PORTAL_ALLOWED_EMAILS di file .env.'])
+                ->onlyInput('email');
+        }
+
+        $request->session()->regenerate();
+
+        if ($user->role === 'operator' && $user->profile_completed_at === null) {
+            return redirect()->route('operator.profile.edit');
+        }
+
+        return redirect()->intended(route($this->dashboardRouteForRole($user->role)));
     }
 
-    /**
-     * Menampilkan halaman register (placeholder)
-     */
-    public function showRegisterForm()
+    public function logout(Request $request): RedirectResponse
     {
-        // TODO: buat view('auth.register') setelah halaman daftar dibuat
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
         return redirect()->route('login');
+    }
+
+    public function showRegisterForm(): RedirectResponse
+    {
+        return redirect()->route('login');
+    }
+
+    private function dashboardRouteForRole(string $role): string
+    {
+        return match ($role) {
+            'admin' => 'admin.dashboard',
+            'operator' => 'operator.dashboard',
+            default => 'dashboard',
+        };
     }
 }
