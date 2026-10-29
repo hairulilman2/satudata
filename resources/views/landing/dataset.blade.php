@@ -199,6 +199,13 @@ img{max-width:100%;display:block;}
   padding:38px 40px;min-height:304px;
 }
 .hero-text{max-width:480px;}
+.hero-icon{
+  width:56px;height:56px;border-radius:14px;
+  background:rgba(37,99,235,0.12);
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:18px;color:#1c5cf0;
+}
+.hero-icon svg{width:28px;height:28px;}
 .hero-text h1{
   margin:0 0 10px;font-size:30px;font-weight:700;color:var(--blue-800);
 }
@@ -689,10 +696,11 @@ body.dark .dataset-hero{
   background:linear-gradient(120deg,#111b35 0%,#142344 55%,#17294b 100%);
   border-color:#263653;
 }
+body.dark .dataset-hero .hero-icon{background:#1b2d50;color:#79a6ff;}
 body.dark .dataset-hero .hero-text h1{color:#9db9ff;}
 body.dark .dataset-hero .hero-text p{color:#c1cbe0;}
-body.dark .dataset-hero .hero-photo::after{
-  background:linear-gradient(100deg,#111b35 0%,rgba(17,27,53,0) 30%);
+body.dark .dataset-hero .hero-fade{
+  background:linear-gradient(90deg,#142344 35%,rgba(20,35,68,0) 100%);
 }
 body.dark .filter-bar,
 body.dark .dataset-card{
@@ -744,6 +752,13 @@ body.dark .site-footer{background:linear-gradient(135deg,#08132e 0%,#102750 100%
   <div class="hero-shape s3"></div>
   <div class="hero-inner">
     <div class="hero-text">
+      <div class="hero-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <ellipse cx="12" cy="5" rx="8" ry="3"/>
+          <path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/>
+          <path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/>
+        </svg>
+      </div>
       <h1><b>Dataset</b></h1>
       <p>Akses data pemerintah menjadi lebih mudah. Cari informasi spesifik, filter berdasarkan topik yang relevan, dan unduh dataset terverifikasi.</p>
     </div>

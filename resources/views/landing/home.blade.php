@@ -19,7 +19,7 @@
   --blue-50:#f2f7ff;
   --ink-900:#101828;
   --ink-700:#344054;
-  --ink-500:#667085;l
+  --ink-500:#667085;
   --ink-300:#d0d5dd;
   --ink-100:#eef1f6;
   --white:#ffffff;
@@ -240,17 +240,16 @@ body.dark .hero-text p{color:#aebbdc;}
 .db-hero-actions .btn-ghost:hover{background:var(--ink-100);}
 .db-hero-actions .btn-ghost svg{width:15px;height:15px;}
 
+.db-band.db-band-blue{padding:30px 0 30px;}
+.hero-title-line{white-space:nowrap;}
+@media (max-width:480px){.hero-title-line{white-space:normal;}}
+
 /* STATS */
-<<<<<<< HEAD:resources/views/dashboard/dashboard.blade.php
-.db-band{padding:35px 0;}
-.db-band-blue{background:transparent;}
-=======
 .db-band{padding:36px 0;}
-.db-band-blue{background:linear-gradient(180deg,#eef3ff,#f6f9ff);}
+.db-band-blue{background:transparent;}
 body.dark .db-band-blue{
   background:linear-gradient(180deg,#0f1a2e,#0a1628);
 }
->>>>>>> test:resources/views/landing/home.blade.php
 
 .db-kpi-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
 .db-kpi-card{
@@ -318,8 +317,6 @@ body.dark .db-stats-head select{
   min-width:0;
   transition:box-shadow .25s var(--ease),border-color .25s var(--ease);
 }
-<<<<<<< HEAD:resources/views/dashboard/dashboard.blade.php
-=======
 .db-stat-chart:hover{
   box-shadow:0 8px 24px rgba(20,71,201,.14),0 2px 6px rgba(16,24,40,.06);
   border-color:#7ea2ff;
@@ -337,7 +334,6 @@ body.dark .db-stat-chart .lbl{
 body.dark .db-stat-chart .num{
   color:#f1f5f9;
 }
->>>>>>> test:resources/views/landing/home.blade.php
 .db-stat-chart .lbl{
   font-size:12px;color:var(--ink-500,#5b6478);
   margin:0 0 10px;font-weight:600;
@@ -455,12 +451,6 @@ body.dark .db-panel{
   flex:1;min-width:0;width:100%;height:180px;display:block;overflow:visible;
 }
 .db-stat-chart .xaxis-big{
-<<<<<<< HEAD:resources/views/dashboard/dashboard.blade.php
-  display:grid;grid-template-columns:repeat(12,1fr);margin-top:4px;padding-left:38px;
-}
-.db-stat-chart .xaxis-big span{
-  font-size:10.5px;color:var(--ink-500,#8891a3);text-align:center;
-=======
   /* margin (not padding): absolute children resolve % against the padding box,
      so the label track must start exactly where the SVG starts */
   position:relative;height:16px;margin:6px 0 0 calc(var(--chart-y-axis-width) + var(--chart-column-gap));
@@ -469,7 +459,6 @@ body.dark .db-panel{
 .db-stat-chart .xaxis-big span{
   position:absolute;top:0;transform:translateX(-50%);
   font-size:10.5px;color:var(--ink-500,#8891a3);
->>>>>>> test:resources/views/landing/home.blade.php
 }
 /* Positions mirror the dot cx values inside the 520-unit-wide SVG viewBox */
 .db-stat-chart .xaxis-big span:nth-child(1){left:1.15%;}
@@ -499,7 +488,7 @@ body.dark .db-panel{
   display:grid;
   grid-template-columns:1.5fr 1fr;
   gap:18px;
-  align-items:stretchrt;
+  align-items:stretch;
 }
 
 .db-panel{
@@ -1212,6 +1201,16 @@ body.dark .site-header{
 }
 body.dark .db-band-blue{background:var(--night-bg);}
 body.dark .site-footer{background:linear-gradient(135deg,#08132e 0%,#102750 100%);}
+body.dark .db-standard-band{
+  background:var(--night-panel);
+  border-color:var(--night-border);
+}
+body.dark .db-standard-item{border-color:var(--night-border);}
+body.dark .db-standard-item h4{color:#8fb4ff;}
+body.dark .db-standard-item p{color:var(--night-muted);}
+body.dark .db-standard-item:nth-child(1) .db-standard-icon{background:rgba(59,130,246,.18)!important;color:#7fb0ff!important;}
+body.dark .db-standard-item:nth-child(2) .db-standard-icon{background:rgba(34,197,94,.16)!important;color:#4ade80!important;}
+body.dark .db-standard-item:nth-child(3) .db-standard-icon{background:rgba(245,158,11,.16)!important;color:#fbbf24!important;}
 body.dark .db-kpi-card,
 body.dark .db-stat-chart,
 body.dark .db-panel,
@@ -1450,7 +1449,8 @@ body.dark .theme-switch button[aria-pressed="true"]{background:#263451;color:#f8
     <div class="relative z-10 p-6 lg:pb-[152px]">
       <div class="max-w-[500px]">
         <h1 class="m-0 text-2xl font-bold leading-tight tracking-tight text-blue-800 dark:text-[#9db9ff] md:text-3xl">
-          Data Provinsi Sulawesi Tengah Dalam <b class="font-extrabold">Satu Portal</b>
+          <span class="hero-title-line">Data Provinsi Sulawesi Tengah Dalam</span><br>
+          <b class="font-extrabold">Satu Portal</b>
         </h1>
         <p class="mb-0 mt-2.5 text-sm leading-relaxed text-slate-700 dark:text-[#aebbdc] md:text-[14.5px]">
           Satu Data Sulawesi Tengah merangkum seluruh data resmi milik Pemerintah Provinsi dalam satu portal, untuk memberikan kemudahan akses dan mendukung akuntabilitas dan pemanfaatan data.
@@ -1566,22 +1566,6 @@ body.dark .theme-switch button[aria-pressed="true"]{background:#263451;color:#f8
             <line x1="0" y1="96" x2="520" y2="96" stroke="#eef1f6" stroke-width="1"/>
             <line x1="0" y1="141" x2="520" y2="141" stroke="#eef1f6" stroke-width="1"/>
             <line x1="0" y1="174" x2="520" y2="174" stroke="#eef1f6" stroke-width="1"/>
-<<<<<<< HEAD:resources/views/dashboard/dashboard.blade.php
-            <path d="M21.67,174 L65,174 L108.33,174 L151.67,174 L195,174 L238.33,174 L281.67,174 L325,174 L368.33,174 L411.67,174 L455,174 L498.33,174" fill="none" stroke="#e88a1c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M21.67,174 L65,174 L108.33,174 L151.67,174 L195,174 L238.33,174 L281.67,174 L325,174 L368.33,174 L411.67,174 L455,174 L498.33,174 L498.33,174 L21.67,174 Z" fill="#e88a1c" opacity=".1"/>
-            <circle cx="21.67" cy="174" r="4" fill="#e88a1c"/>
-            <circle cx="65" cy="174" r="4" fill="#e88a1c"/>
-            <circle cx="108.33" cy="174" r="4" fill="#e88a1c"/>
-            <circle cx="151.67" cy="174" r="4" fill="#e88a1c"/>
-            <circle cx="195" cy="174" r="4" fill="#e88a1c"/>
-            <circle cx="238.33" cy="174" r="4" fill="#e88a1c"/>
-            <circle cx="281.67" cy="174" r="4" fill="#e88a1c"/>
-            <circle cx="325" cy="174" r="4" fill="#e88a1c"/>
-            <circle cx="368.33" cy="174" r="4" fill="#e88a1c"/>
-            <circle cx="411.67" cy="174" r="4" fill="#e88a1c"/>
-            <circle cx="455" cy="174" r="4" fill="#e88a1c"/>
-            <circle cx="498.33" cy="174" r="4" fill="#e88a1c"/>
-=======
             <path d="M6,174 L52,174 L98,174 L144,174 L190,174 L236,174 L282,174 L328,174 L374,174 L420,174 L466,174 L514,174" fill="none" stroke="#e88a1c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
             <path d="M6,174 L52,174 L98,174 L144,174 L190,174 L236,174 L282,174 L328,174 L374,174 L420,174 L466,174 L514,174 L514,174 L6,174 Z" fill="#e88a1c" opacity=".1"/>
             <circle class="chart-dot" cx="6" cy="174" r="4" fill="#e88a1c" data-month="Jan" data-value="0"/>
@@ -1596,7 +1580,6 @@ body.dark .theme-switch button[aria-pressed="true"]{background:#263451;color:#f8
             <circle class="chart-dot" cx="420" cy="174" r="4" fill="#e88a1c" data-month="Okt" data-value="0"/>
             <circle class="chart-dot" cx="466" cy="174" r="4" fill="#e88a1c" data-month="Nov" data-value="0"/>
             <circle class="chart-dot" cx="514" cy="174" r="4" fill="#e88a1c" data-month="Des" data-value="0"/>
->>>>>>> test:resources/views/landing/home.blade.php
           </svg>
         </div>
         <div class="xaxis-big">
@@ -1636,22 +1619,6 @@ body.dark .theme-switch button[aria-pressed="true"]{background:#263451;color:#f8
             <line x1="0" y1="96" x2="520" y2="96" stroke="#eef1f6" stroke-width="1"/>
             <line x1="0" y1="141" x2="520" y2="141" stroke="#eef1f6" stroke-width="1"/>
             <line x1="0" y1="174" x2="520" y2="174" stroke="#eef1f6" stroke-width="1"/>
-<<<<<<< HEAD:resources/views/dashboard/dashboard.blade.php
-            <path d="M21.67,174 L65,174 L108.33,174 L151.67,174 L195,174 L238.33,174 L281.67,174 L325,174 L368.33,174 L411.67,174 L455,174 L498.33,174" fill="none" stroke="#e02424" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M21.67,174 L65,174 L108.33,174 L151.67,174 L195,174 L238.33,174 L281.67,174 L325,174 L368.33,174 L411.67,174 L455,174 L498.33,174 L498.33,174 L21.67,174 Z" fill="#e02424" opacity=".1"/>
-            <circle cx="21.67" cy="174" r="4" fill="#e02424"/>
-            <circle cx="65" cy="174" r="4" fill="#e02424"/>
-            <circle cx="108.33" cy="174" r="4" fill="#e02424"/>
-            <circle cx="151.67" cy="174" r="4" fill="#e02424"/>
-            <circle cx="195" cy="174" r="4" fill="#e02424"/>
-            <circle cx="238.33" cy="174" r="4" fill="#e02424"/>
-            <circle cx="281.67" cy="174" r="4" fill="#e02424"/>
-            <circle cx="325" cy="174" r="4" fill="#e02424"/>
-            <circle cx="368.33" cy="174" r="4" fill="#e02424"/>
-            <circle cx="411.67" cy="174" r="4" fill="#e02424"/>
-            <circle cx="455" cy="174" r="4" fill="#e02424"/>
-            <circle cx="498.33" cy="174" r="4" fill="#e02424"/>
-=======
             <path d="M6,174 L52,174 L98,174 L144,174 L190,174 L236,174 L282,174 L328,174 L374,174 L420,174 L466,174 L514,174" fill="none" stroke="#e02424" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
             <path d="M6,174 L52,174 L98,174 L144,174 L190,174 L236,174 L282,174 L328,174 L374,174 L420,174 L466,174 L514,174 L514,174 L6,174 Z" fill="#e02424" opacity=".1"/>
             <circle class="chart-dot" cx="6" cy="174" r="4" fill="#e02424" data-month="Jan" data-value="2"/>
@@ -1666,7 +1633,6 @@ body.dark .theme-switch button[aria-pressed="true"]{background:#263451;color:#f8
             <circle class="chart-dot" cx="420" cy="174" r="4" fill="#e02424" data-month="Okt" data-value="0"/>
             <circle class="chart-dot" cx="466" cy="174" r="4" fill="#e02424" data-month="Nov" data-value="0"/>
             <circle class="chart-dot" cx="514" cy="174" r="4" fill="#e02424" data-month="Des" data-value="0"/>
->>>>>>> test:resources/views/landing/home.blade.php
           </svg>
         </div>
         <div class="xaxis-big">

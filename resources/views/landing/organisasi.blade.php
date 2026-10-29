@@ -187,88 +187,57 @@ img{max-width:100%;display:block;}
 
 /* HERO ORGANISASI */
 .organisasi-hero{
-  position:relative;
-  overflow:hidden;
-  margin:22px auto 0;
-  max-width:1240px;
+  position:relative;overflow:hidden;
+  margin:22px auto 0;width:calc(100% - 48px);max-width:1192px;
   border-radius:20px;
-  background:linear-gradient(120deg,#e0f0ff 0%,#d0e6ff 55%,#c0dcff 100%);
-  border:1px solid #c7dcf7;
+  background:linear-gradient(120deg,#eaf2ff 0%,#dbe9ff 55%,#cfe1ff 100%);
+  border:1px solid #d7e6ff;
 }
-
 .hero-inner{
-  position:relative;
-  z-index:2;
-  display:flex;
-  align-items:center;
-  gap:32px;
-  padding:42px 40px;
-  min-height:260px;
+  position:relative;z-index:2;
+  display:flex;align-items:center;gap:32px;
+  padding:38px 40px;min-height:304px;
 }
-
-.hero-text{
-  max-width:520px;
-}
-
+.hero-text{max-width:520px;}
 .hero-icon{
-  width:56px;
-  height:56px;
-  border-radius:14px;
+  width:56px;height:56px;border-radius:14px;
   background:rgba(37,99,235,0.12);
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  margin-bottom:18px;
-  color:#1c5cf0;
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:18px;color:#1c5cf0;
 }
-
-.hero-icon svg{
-  width:28px;
-  height:28px;
-}
-
+.hero-icon svg{width:28px;height:28px;}
 .hero-text h1{
-  margin:0 0 12px;
-  font-size:32px;
-  font-weight:700;
-  color:var(--blue-800);
-  line-height:1.2;
+  margin:0 0 10px;font-size:30px;font-weight:700;color:var(--blue-800);
 }
-
-.hero-text h1 b{
-  font-weight:800;
-}
-
-.hero-text p{
-  margin:0;
-  color:var(--ink-700);
-  font-size:15px;
-  line-height:1.65;
-}
-
+.hero-text h1 b{font-weight:800;}
+.hero-text p{margin:0;color:var(--ink-700);font-size:16.5px;line-height:1.6;}
 .hero-photo{
-  position:absolute;
-  right:0;
-  top:0;
-  bottom:0;
-  width:48%;
-  clip-path:polygon(20% 0,100% 0,100% 100%,0% 100%);
-  overflow:hidden;
+  position:absolute;right:0;top:0;bottom:0;width:46%;z-index:1;
 }
-
-.hero-photo img{
-  width:100%;
-  height:100%;
-  object-fit:cover;
-  transform:scale(1.02);
+.hero-photo img{width:100%;height:100%;object-fit:cover;}
+.hero-fade{
+  position:absolute;left:0;top:0;width:160px;height:100%;
+  background:linear-gradient(90deg,#dbe9ff 35%,rgba(219,233,255,0) 100%);
 }
-
-.hero-photo::after{
-  content:"";
-  position:absolute;
-  inset:0;
-  background:linear-gradient(100deg,#c0dcff 0%,rgba(192,220,255,0) 30%);
+.hero-stripe{position:absolute;top:0;height:100%;}
+.hero-stripe.dark{
+  left:32px;width:112px;z-index:0;
+  background:rgba(21,93,252,.8);
+  clip-path:polygon(60% 0,100% 0,40% 100%,0 100%);
 }
+.hero-stripe.light{
+  left:-24px;width:144px;z-index:10;
+  background:rgba(84,162,255,.4);
+  clip-path:polygon(48% 0,100% 0,52% 100%,0 100%);
+}
+.hero-corner{
+  position:absolute;right:0;bottom:0;z-index:10;
+  background:rgba(48,128,255,.4);
+  clip-path:polygon(100% 0,100% 100%,0 100%);
+}
+.hero-corner.c1{width:72px;height:72px;}
+.hero-corner.c2{width:112px;height:112px;}
+.hero-corner.c3{width:152px;height:152px;}
 
 .hero-shape{
   position:absolute;
@@ -313,7 +282,7 @@ img{max-width:100%;display:block;}
 /* ORGANISASI CONTENT */
 .organisasi-content{
   max-width:1240px;
-  margin:48px auto;
+  margin:30px auto 48px;
   padding:0 24px;
 }
 
@@ -959,7 +928,7 @@ img{max-width:100%;display:block;}
 
 @media(max-width:768px){
   .hero-inner{flex-direction:column;padding:32px 24px;}
-  .hero-text h1{font-size:26px;}
+  .hero-text h1{font-size:24px;}
   .hero-photo{display:none;}
   .footer-grid{grid-template-columns:1fr;}
   .footer-bottom{flex-direction:column;align-items:flex-start;}
@@ -993,8 +962,8 @@ body.dark .organisasi-hero{
 body.dark .organisasi-hero .hero-icon{background:#1b2d50;color:#79a6ff;}
 body.dark .organisasi-hero .hero-text h1{color:#9db9ff;}
 body.dark .organisasi-hero .hero-text p{color:#c1cbe0;}
-body.dark .organisasi-hero .hero-photo::after{
-  background:linear-gradient(100deg,#111b35 0%,rgba(17,27,53,0) 30%);
+body.dark .organisasi-hero .hero-fade{
+  background:linear-gradient(90deg,#142344 35%,rgba(20,35,68,0) 100%);
 }
 body.dark .filter-bar,
 body.dark .org-card{
@@ -1068,7 +1037,13 @@ body.dark .site-footer{background:linear-gradient(135deg,#08132e 0%,#102750 100%
     </div>
   </div>
   <div class="hero-photo">
-    <img src="{{ asset('image/kantor gubernur.jpeg') }}" alt="Kantor Pemerintah Sulawesi Tengah">
+    <img src="{{ asset('image/kantor gubernur.jpeg') }}" alt="Kantor Gubernur Sulawesi Tengah">
+    <div class="hero-fade"></div>
+    <div class="hero-stripe dark"></div>
+    <div class="hero-stripe light"></div>
+    <div class="hero-corner c1"></div>
+    <div class="hero-corner c2"></div>
+    <div class="hero-corner c3"></div>
   </div>
 </section>
 
