@@ -282,7 +282,7 @@ body.dark .db-band-blue{
 /* STATS CHARTS */
 .db-stats-head{
   display:flex;align-items:center;justify-content:space-between;
-  margin:0 0 14px;gap:10px;flex-wrap:wrap;
+  margin:36px 0 14px;gap:10px;flex-wrap:wrap;
 }
 .db-stats-head h2{
   font-size:15px;margin:0;color:#101828;
@@ -488,7 +488,7 @@ body.dark .db-panel{
   display:grid;
   grid-template-columns:1.5fr 1fr;
   gap:18px;
-  align-items:stretch;
+  align-items:start;
 }
 
 .db-panel{
@@ -786,8 +786,6 @@ body.dark .db-mini-card .mini-num{
   display:grid;
   grid-template-columns:1fr 1fr;
   gap:14px;
-  flex:1;                 
-  align-content:stretch;
 }
 
 .db-mini-card{
@@ -799,6 +797,12 @@ body.dark .db-mini-card .mini-num{
   flex-direction:column;
   gap:6px;
   transition:transform .25s var(--ease),box-shadow .25s var(--ease),border-color .25s var(--ease);
+}
+
+.db-mini-card:hover{
+  transform:translateY(-4px);
+  box-shadow:0 8px 24px rgba(20,71,201,.14);
+  border-color:#7ea2ff;
 }
 
 .db-mini-card .mini-top{
@@ -922,41 +926,6 @@ body.dark .db-mini-card .mini-num{
 
 .db-donut-legend b{color:#101828;}
 
-/* STANDAR & KUALITAS DATA */
-.db-standard-band{
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  background:#fff;
-  border:1px solid var(--ink-100,#e7eaf1);
-  border-radius:14px;
-  overflow:hidden;
-}
-.db-standard-item{
-  display:flex;
-  align-items:flex-start;
-  gap:14px;
-  padding:20px 24px;
-  border-right:1px solid var(--ink-100,#e7eaf1);
-}
-.db-standard-item:last-child{border-right:none;}
-.db-standard-icon{
-  width:36px;height:36px;flex-shrink:0;
-  border-radius:10px;
-  display:flex;align-items:center;justify-content:center;
-}
-.db-standard-item h4{
-  margin:0 0 4px;font-size:14px;font-weight:700;color:#1c5cf0;
-}
-.db-standard-item p{
-  margin:0;font-size:12.5px;line-height:1.5;color:var(--ink-500,#5b6478);
-}
-
-@media (max-width:900px){
-  .db-standard-band{grid-template-columns:1fr;}
-  .db-standard-item{border-right:none;border-bottom:1px solid var(--ink-100,#e7eaf1);}
-  .db-standard-item:last-child{border-bottom:none;}
-}
-
 @media (max-width:1080px){
   .db-main-grid{grid-template-columns:1fr;}
   .db-side-grid{grid-template-columns:1fr;}
@@ -989,7 +958,7 @@ body.dark .db-mini-card .mini-num{
   background:linear-gradient(135deg,#0a2472 0%,#1447c9 100%);
   color:#fff;
   padding:60px 0 0;
-  margin-top:48px;
+  margin-top:80px;
 }
 
 .footer-grid{
@@ -1655,7 +1624,7 @@ body.dark .theme-switch button[aria-pressed="true"]{background:#263451;color:#f8
 </div>
 
 {{-- MAIN CONTENT SECTION --}}
-<div class="wrap" style="margin-top:0;">
+<div class="wrap" style="margin-top:36px;">
   <div class="db-main-grid">
     
     {{-- PETA INTERAKTIF --}}
@@ -1686,7 +1655,7 @@ body.dark .theme-switch button[aria-pressed="true"]{background:#263451;color:#f8
           <h4>Peringkat Jumlah Dataset</h4>
           <div class="db-pop-total">
             <span>Sulawesi Tengah (Provinsi)</span>
-            <span>0 Dataset</span>
+            <span>{{ $totalDataset ?? 0 }} Dataset</span>
           </div>
           <div class="db-pop-list" id="popList">
             {{-- Will be populated by JavaScript --}}
@@ -1810,42 +1779,8 @@ body.dark .theme-switch button[aria-pressed="true"]{background:#263451;color:#f8
 
   </div>
 </div>
-{{-- STANDAR & KUALITAS DATA --}}
-<div class="wrap" style="margin-top:37px;">
-  <div class="db-standard-band">
-    <div class="db-standard-item">
-      <div class="db-standard-icon" style="background:#e8f0fe;color:#1c5cf0;">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><polyline points="20 6 9 17 4 12"/></svg>
-      </div>
-      <div>
-        <h4>Standar Data</h4>
-        <p>Mengacu pada prinsip Satu Data Indonesia untuk keterpaduan data</p>
-      </div>
-    </div>
 
-    <div class="db-standard-item">
-      <div class="db-standard-icon" style="background:#e4f7ea;color:#1a9a52;">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-      </div>
-      <div>
-        <h4>Metadata Baku</h4>
-        <p>Setiap dataset dilengkapi metadata terstandarisasi untuk transparansi</p>
-      </div>
-    </div>
-
-    <div class="db-standard-item">
-      <div class="db-standard-icon" style="background:#fff2e0;color:#e88a1c;">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-      </div>
-      <div>
-        <h4>Interoperabilitas</h4>
-        <p>Format terbuka mendukung pertukaran data antar sistem pemerintah</p>
-      </div>
-    </div>
-  </div>
 </div>
-</div>
-
 
 <script nonce="{{ $cspNonce }}">
 // Count Up Animation
@@ -1875,6 +1810,11 @@ const countObserver = new IntersectionObserver((entries)=>{
 document.querySelectorAll('.count-up').forEach(el=>countObserver.observe(el));
 
 // MAP DATA - Sulawesi Tengah
+const normalizeRegionName = name => String(name || '')
+  .replace(/^Kabupaten |^Kab\. |^Kota /i, '')
+  .replace(/[- ]/g, '')
+  .toLowerCase();
+const DATASET_COUNTS_BY_REGION = @js($datasetCountsByRegion ?? []);
 const KAB_DATA = [
   {id:"banggai",name:"Kab. Banggai",color:"#ef4444",path:"M323.0,367.9L319.2,362.9L320.5,353.2L316.9,348.4L320.6,346.9L321.9,343.4L316.3,334.7L320.1,336.1L325.6,330.1L327.5,324.0L319.1,308.5L316.2,311.2L310.1,307.4L307.8,309.6L305.8,305.5L300.8,302.8L298.2,290.5L308.5,292.8L315.9,286.2L327.8,288.4L332.7,283.0L334.4,272.0L337.7,271.7L339.3,268.8L365.0,268.3L370.3,265.3L378.2,268.6L384.9,268.3L389.0,265.7L397.5,271.5L402.5,271.8L410.0,267.4L430.4,264.8L429.1,262.6L422.2,262.8L419.4,259.6L408.9,258.9L402.3,253.6L408.9,254.6L412.0,250.4L416.2,251.3L418.9,248.9L420.6,250.9L429.4,248.5L427.9,249.5L430.0,251.6L431.3,248.6L440.2,245.7L441.9,242.1L466.2,243.8L484.3,252.8L480.6,254.7L485.4,260.4L488.2,259.6L486.1,263.6L489.8,266.7L487.1,270.0L488.1,274.9L481.9,281.1L482.6,288.6L477.4,298.1L473.6,300.1L466.8,299.3L464.5,295.2L452.2,288.6L451.1,282.4L453.4,282.2L453.0,280.2L447.1,274.5L442.3,278.8L444.0,280.1L442.2,281.8L439.5,281.5L440.1,278.9L438.4,280.0L440.0,283.2L435.7,281.5L412.3,286.6L409.5,291.4L411.0,294.6L402.6,304.5L401.0,310.3L395.5,310.7L394.6,313.9L391.4,314.0L391.2,322.4L382.4,326.3L382.4,331.5L365.5,346.9L362.3,353.2L351.8,358.0L340.9,366.7L323.0,367.9Z",cx:385.7,cy:296.5,jiwa:0,rank:3},
   {id:"parmout",name:"Kab. Parigi Moutong",color:"#e88a1c",path:"M235.7,117.5L226.7,116.0L223.6,119.7L217.3,120.0L214.9,125.0L209.1,126.6L205.2,126.9L199.1,121.9L183.5,127.2L178.3,121.6L172.9,120.3L173.0,117.7L167.9,119.9L158.5,113.1L139.4,112.7L128.2,118.8L125.2,117.5L118.3,120.5L105.2,132.8L100.6,142.4L91.6,153.3L92.4,157.9L88.8,163.2L87.5,178.3L84.1,181.7L80.7,181.7L80.9,191.4L77.2,195.8L77.2,208.8L79.8,210.9L81.0,221.3L84.8,227.4L82.0,233.3L83.2,249.8L92.0,267.0L97.0,270.0L99.7,275.8L102.7,275.8L113.1,290.0L125.4,285.1L131.2,293.2L136.9,293.9L139.5,299.8L145.6,306.9L116.5,316.9L118.8,311.7L116.6,312.7L111.6,310.1L108.1,312.4L103.4,309.2L102.3,302.0L85.6,296.1L83.0,290.2L84.7,283.7L78.9,280.2L81.4,273.8L78.3,264.6L80.1,256.5L76.4,250.3L76.3,245.3L67.9,235.0L69.1,229.6L66.8,227.3L65.8,218.6L67.6,210.8L64.7,206.9L68.7,199.7L64.2,190.9L69.8,183.1L69.0,175.9L71.5,164.4L76.3,159.9L80.6,159.0L81.5,153.9L87.6,149.8L87.7,145.3L82.7,140.4L82.9,134.5L86.1,128.3L91.3,125.7L89.7,123.2L91.7,119.7L94.9,118.5L95.1,111.0L100.4,105.7L99.2,100.9L103.6,101.8L118.7,93.4L128.6,95.1L129.8,97.6L140.5,98.5L141.7,103.3L145.0,101.7L151.1,104.2L160.6,94.5L173.6,93.7L178.9,89.7L187.8,92.4L197.0,89.8L201.9,91.9L207.3,91.0L215.2,93.6L219.3,97.7L223.0,97.3L224.4,102.5L232.0,106.5L236.1,105.8L237.7,108.1L235.7,113.3L237.8,115.6L235.7,117.5Z",cx:130.0,cy:172.4,jiwa:0,rank:1},
@@ -1891,7 +1831,10 @@ const KAB_DATA = [
   {id:"banglaut",name:"Kab. Banggai Laut",color:"#fb923c",path:"M498.7,351.4L502.3,359.2L502.0,365.8L504.2,367.2L505.9,365.3L509.6,368.9L509.3,370.7L507.3,369.8L509.1,372.0L508.4,377.8L503.1,381.3L499.3,381.0L497.3,378.4L496.4,380.7L493.5,379.5L491.7,372.5L494.8,365.0L492.5,364.0L492.4,359.8L495.7,353.6L498.3,355.0L498.7,351.4Z",cx:498.1,cy:386.7,jiwa:0,rank:13}
 ];
 
-const TOTAL_JIWA = 0;
+KAB_DATA.forEach(region => {
+  region.datasetCount = DATASET_COUNTS_BY_REGION[normalizeRegionName(region.name)] || 0;
+});
+const TOTAL_DATASETS = @js($totalDataset ?? 0);
 
 function updatePopulationPanel(selectedId = null) {
   const popList = document.getElementById('popList');
@@ -1899,45 +1842,42 @@ function updatePopulationPanel(selectedId = null) {
   
   if (!popList) return;
   
-  let dataToShow = selectedId 
+  const rankedRegions = KAB_DATA.slice().sort((a, b) => b.datasetCount - a.datasetCount);
+  const dataToShow = selectedId
     ? KAB_DATA.filter(k => k.id === selectedId)
-    : KAB_DATA.slice().sort((a,b) => b.jiwa - a.jiwa).slice(0,6);
-  
-  const maxJiwa = dataToShow[0].jiwa || 1;
+    : rankedRegions.slice(0, 6);
+  const maxDatasets = Math.max(...dataToShow.map(region => region.datasetCount), 1);
   
   // Update total
   if (selectedId) {
     const selected = KAB_DATA.find(k => k.id === selectedId);
-    popTotal.innerHTML = `<span>${selected.name}</span><span>0 Dataset</span>`;
+    popTotal.innerHTML = `<span>${selected.name}</span><span>${selected.datasetCount} Dataset</span>`;
   } else {
-    popTotal.innerHTML = `<span>Sulawesi Tengah (Provinsi)</span><span>0 Dataset</span>`;
+    popTotal.innerHTML = `<span>Sulawesi Tengah (Provinsi)</span><span>${TOTAL_DATASETS} Dataset</span>`;
   }
   
   // Render list
   popList.innerHTML = dataToShow.map((k, i) => {
-    const ratio = k.jiwa / maxJiwa;
+    const ratio = k.datasetCount / maxDatasets;
     const c1 = [234,241,255], c2 = [28,92,240];
     const rgb = c1.map((v,idx) => Math.round(v + (c2[idx]-v)*ratio));
     const bg = `rgb(${rgb.join(',')})`;
     const textColor = ratio > 0.55 ? '#fff' : '#1c5cf0';
-    const fillW = maxJiwa === 1 ? 0 : (k.jiwa / maxJiwa * 100).toFixed(1);
+    const fillW = (k.datasetCount / maxDatasets * 100).toFixed(1);
+    const rank = rankedRegions.findIndex(region => region.id === k.id) + 1;
     
     return `
       <div class="db-pop-row">
         <span class="fill" style="width:${fillW}%;background:${bg};"></span>
-        <span class="rank" style="background:${bg};color:${textColor};">${selectedId ? k.rank : i+1}</span>
+        <span class="rank" style="background:${bg};color:${textColor};">${selectedId ? rank : i+1}</span>
         <span class="name">${k.name}</span>
-        <span class="val">0 Dataset</span>
+        <span class="val">${k.datasetCount} Dataset</span>
       </div>`;
   }).join('');
 }
 
 const mapSvg = document.getElementById('mapSvg');
 if (mapSvg) {
-  const normalizeRegionName = name => String(name || '')
-    .replace(/^Kabupaten |^Kab\. |^Kota /i, '')
-    .replace(/[- ]/g, '')
-    .toLowerCase();
   const regionByName = name => KAB_DATA.find(region => normalizeRegionName(region.name) === normalizeRegionName(name));
   const getFeatureName = feature => feature.properties?.shapeName || feature.properties?.NAME_2 || feature.properties?.name || '';
   const points = [];
