@@ -659,9 +659,33 @@ body.dark .public-chart .public-chart-value,body.dark .public-chart .public-char
 }
 
 .footer-copyright{
+  display:flex;
+  align-items:center;
+  gap:16px;
   font-size:12px;
   color:rgba(255,255,255,0.75);
 }
+
+.back-to-top{
+  width:38px;
+  height:38px;
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border:1px solid rgba(255,255,255,0.2);
+  border-radius:10px;
+  background:rgba(255,255,255,0.1);
+  color:#fff;
+  cursor:pointer;
+  transition:all .25s ease;
+}
+.back-to-top:hover{
+  background:rgba(255,255,255,0.2);
+  border-color:rgba(255,255,255,0.4);
+  transform:translateY(-3px);
+}
+.back-to-top svg{width:18px;height:18px;}
 
 @media(max-width:1080px){
   .dataset-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
@@ -782,14 +806,6 @@ body.dark .site-footer{background:linear-gradient(135deg,#08132e 0%,#102750 100%
     <div class="filter-label">Kategori</div>
     <div class="filter-controls">
       <select>
-        <option value="">Data Prioritas</option>
-        <option value="ekonomi">Ekonomi</option>
-        <option value="pendidikan">Pendidikan</option>
-        <option value="kesehatan">Kesehatan</option>
-        <option value="infrastruktur">Infrastruktur</option>
-      </select>
-      
-      <select>
         <option value="">Daerah</option>
         <option value="palu">Kota Palu</option>
         <option value="donggala">Kab. Donggala</option>
@@ -799,10 +815,9 @@ body.dark .site-footer{background:linear-gradient(135deg,#08132e 0%,#102750 100%
       
       <select>
         <option value="">Kategori</option>
-        <option value="ekonomi">Ekonomi</option>
-        <option value="pendidikan">Pendidikan</option>
-        <option value="kesehatan">Kesehatan</option>
-        <option value="lingkungan">Lingkungan</option>
+        @foreach ($categories as $category)
+          <option value="{{ $category->id }}">{{ $category->name }}</option>
+        @endforeach
       </select>
       
       <select>
@@ -969,12 +984,23 @@ body.dark .site-footer{background:linear-gradient(135deg,#08132e 0%,#102750 100%
       </div>
       <div class="footer-copyright">
         © 2026 Dinas Komunikasi, Informatika, Persandian dan Statistik Provinsi Sulawesi Tengah
+        <button class="back-to-top" id="backToTop" type="button" aria-label="Kembali ke atas">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 19V5M5 12l7-7 7 7"/>
+          </svg>
+        </button>
       </div>
     </div>
   </div>
 </footer>
 
 </div>
+
+<script nonce="{{ $cspNonce }}">
+document.getElementById('backToTop')?.addEventListener('click', () => {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+</script>
 
 @vite('resources/js/app.js')
 </body>

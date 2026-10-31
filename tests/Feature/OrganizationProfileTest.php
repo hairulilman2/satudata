@@ -89,6 +89,10 @@ it('shows selected OPD details on the organizations landing page', function (): 
         ->assertSee('1 Dataset')
         ->assertSee('data-organization-view="grid"', false)
         ->assertSee('data-organization-view="list"', false)
+        ->assertSee('id="organization-search"', false)
+        ->assertSee('placeholder="Cari berdasarkan nama OPD"', false)
+        ->assertSee('id="organization-category-filter"', false)
+        ->assertSee('id="organization-type-filter"', false)
         ->assertSee('Urutkan organisasi', false)
         ->assertSee('Dataset terbanyak')
         ->assertSee(route('organisasi', ['organization' => $organization->getKey()]), false)
@@ -120,8 +124,25 @@ it('shows only organizations with a completed profile in the compact grid', func
         ->assertOk()
         ->assertSee('DINAS PROFIL LENGKAP')
         ->assertDontSee('DINAS PROFIL BELUM DIISI')
-        ->assertSee('Menampilkan 1–1 dari 1 organisasi')
+        ->assertSee('dari <span id="organization-total-count">1</span> organisasi', false)
         ->assertSee('0 Dataset');
+});
+
+it('provides category and organization type filters for the OPD list', function (): void {
+    Organization::query()->create([
+        'name' => 'Dinas Kesehatan',
+        'description' => 'Profil Dinas Kesehatan.',
+        'organization_category' => 'Kesehatan',
+        'organization_type' => 'Dinas',
+    ]);
+
+    $this->get(route('organisasi'))
+        ->assertOk()
+        ->assertSee('<option value="Kesehatan">Kesehatan</option>', false)
+        ->assertSee('<option value="Dinas">Dinas</option>', false)
+        ->assertSee('data-organization-category="Kesehatan"', false)
+        ->assertSee('data-organization-type="Dinas"', false)
+        ->assertSee('applyOrganizationFilters', false);
 });
 
 it('hides the website row when the OPD has no website', function (): void {

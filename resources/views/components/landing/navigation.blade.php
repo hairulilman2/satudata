@@ -96,7 +96,7 @@ body.dark .theme-switch button[aria-pressed="true"]{background:#263451;color:#f8
         </svg>
         Organizations
       </a>
-      <a href="#">
+      <a href="{{ asset('file/panduan_api.pdf') }}" download="panduan_api.pdf">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/>
         </svg>

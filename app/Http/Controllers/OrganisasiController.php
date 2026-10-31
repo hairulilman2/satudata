@@ -20,9 +20,27 @@ class OrganisasiController extends Controller
             ->whereNotNull('description')
             ->where('description', '!=', '')
             ->orderBy('name')
-            ->get(['id', 'code', 'name', 'alias', 'description']);
+            ->get([
+                'id',
+                'code',
+                'name',
+                'alias',
+                'description',
+                'organization_category',
+                'organization_type',
+            ]);
 
         $totalOrganisasi = $organisasi->count();
+        $organizationCategories = $organisasi->pluck('organization_category')
+            ->filter()
+            ->unique()
+            ->sort()
+            ->values();
+        $organizationTypes = $organisasi->pluck('organization_type')
+            ->filter()
+            ->unique()
+            ->sort()
+            ->values();
         $publishedDatasetCounts = DB::table('statistical_submissions')
             ->join('collection_tasks', 'collection_tasks.id', '=', 'statistical_submissions.collection_task_id')
             ->join('collection_periods', 'collection_periods.id', '=', 'collection_tasks.collection_period_id')
@@ -52,6 +70,8 @@ class OrganisasiController extends Controller
         return view('landing.organisasi', compact(
             'organisasi',
             'totalOrganisasi',
+            'organizationCategories',
+            'organizationTypes',
             'publishedDatasetCounts',
             'selectedOrganization',
             'organizationSummary',

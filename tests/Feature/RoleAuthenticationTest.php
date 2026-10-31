@@ -73,6 +73,40 @@ it('adds security headers and a nonce to inline scripts', function (): void {
     expect($response->getContent())->toMatch('/<script nonce="[A-Za-z0-9]{40}">/');
 });
 
+it('keeps an administrator and an operator signed in at the same time', function (): void {
+    $admin = User::factory()->create([
+        'email' => 'admin@example.test',
+        'password' => Hash::make('correct-password'),
+        'role' => 'admin',
+    ]);
+    $operator = User::factory()->create([
+        'email' => 'operator@example.test',
+        'password' => Hash::make('correct-password'),
+        'role' => 'operator',
+    ]);
+
+    $this->post('/login', [
+        'email' => $admin->email,
+        'password' => 'correct-password',
+    ])->assertRedirect(route('admin.dashboard'));
+
+    $this->post('/login', [
+        'email' => $operator->email,
+        'password' => 'correct-password',
+    ])->assertRedirect(route('operator.dashboard'));
+
+    $this->assertAuthenticatedAs($admin, 'admin');
+    $this->assertAuthenticatedAs($operator, 'operator');
+
+    $this->get(route('admin.dashboard'))->assertOk();
+    $this->get(route('operator.dashboard'))->assertOk();
+
+    $this->post(route('admin.logout'))->assertRedirect(route('operator.dashboard'));
+
+    $this->assertGuest('admin');
+    $this->assertAuthenticatedAs($operator, 'operator');
+});
+
 it('prevents administrators and operators from opening each other dashboards', function (): void {
     $admin = User::factory()->create(['role' => 'admin']);
     $operator = User::factory()->create(['role' => 'operator']);

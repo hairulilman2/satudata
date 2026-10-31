@@ -156,7 +156,15 @@ it('still sends guests to the login page', function (): void {
 });
 
 it('keeps the public pages reachable without signing in', function (): void {
-    $this->get(route('dashboard'))->assertOk();
-    $this->get(route('dataset'))->assertOk();
-    $this->get(route('organisasi'))->assertOk();
+    $this->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('id="backToTop"', false);
+    $this->get(route('dataset'))
+        ->assertOk()
+        ->assertSee('id="backToTop"', false)
+        ->assertSee('aria-label="Kembali ke atas"', false);
+    $this->get(route('organisasi'))
+        ->assertOk()
+        ->assertSee('id="backToTop"', false)
+        ->assertSee('aria-label="Kembali ke atas"', false);
 });

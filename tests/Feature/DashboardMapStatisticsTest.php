@@ -4,6 +4,8 @@ use App\Models\CollectionPeriod;
 use App\Models\DataMaster;
 use App\Models\Organization;
 use App\Models\StatisticalSubmission;
+use App\Models\Visitor;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -54,6 +56,9 @@ it('shows published dataset counts for each Sulawesi Tengah region', function ()
     $addIndicator('Data wilayah 2', 'public', StatisticalSubmission::STATUS_APPROVED, [
         ['region' => 'Kab. Banggai', 'value' => 15],
     ]);
+    $addIndicator('Dataset terbaru 3', 'public', StatisticalSubmission::STATUS_APPROVED, []);
+    $addIndicator('Dataset terbaru 4', 'public', StatisticalSubmission::STATUS_APPROVED, []);
+    $addIndicator('Dataset terbaru 5', 'public', StatisticalSubmission::STATUS_APPROVED, []);
     $addIndicator('Data belum disetujui', 'public', StatisticalSubmission::STATUS_PENDING, [
         ['region' => 'Kabupaten Banggai', 'value' => 12],
     ]);
@@ -62,11 +67,99 @@ it('shows published dataset counts for each Sulawesi Tengah region', function ()
     ]);
     $this->get(route('dashboard'))
         ->assertOk()
-        ->assertViewHas('totalDataset', 2)
+        ->assertViewHas('totalDataset', 5)
         ->assertViewHas('totalOrganisasi', 1)
         ->assertViewHas('totalPengunjung', 0)
         ->assertViewHas('datasetCountsByRegion', fn (array $counts): bool => $counts['banggai'] === 2
             && $counts['palu'] === 1
             && $counts['donggala'] === 0)
-        ->assertSee('<span>2 Dataset</span>', false);
+        ->assertViewHas('recentDatasets', fn ($datasets): bool => $datasets->count() === 4
+            && $datasets->total() === 5
+            && $datasets->currentPage() === 1)
+        ->assertSee('<span>5 Dataset</span>', false)
+        ->assertSee('Standar Data')
+        ->assertSee('Metadata Baku')
+        ->assertSee('Interoperabilitas')
+        ->assertSee('Dataset Terbaru')
+        ->assertSee('id="backToTop"', false)
+        ->assertSee('aria-label="Kembali ke atas"', false)
+        ->assertDontSee('onclick="window.scrollTo', false)
+        ->assertSee('dari 5 dataset terbaru');
+
+    $this->get(route('dashboard', ['dataset_page' => 2]))
+        ->assertOk()
+        ->assertViewHas('recentDatasets', fn ($datasets): bool => $datasets->count() === 1
+            && $datasets->total() === 5
+            && $datasets->currentPage() === 2)
+        ->assertSee('dari 5 dataset terbaru');
+
+    $this->get(route('dashboard', ['dataset_page' => 99]))
+        ->assertOk()
+        ->assertViewHas('recentDatasets', fn ($datasets): bool => $datasets->currentPage() === 2);
+});
+
+it('plots published datasets by month and counts public dataset detail views', function (): void {
+    $organization = Organization::query()->create(['name' => 'Dinas Statistik']);
+    $createPublishedDataset = function (string $name, CarbonImmutable $publishedAt, string $accessLevel = 'public') use ($organization): DataMaster {
+        $dataMaster = DataMaster::query()->create([
+            'name' => $name,
+            'organization_id' => $organization->getKey(),
+            'type' => 'indicator_table',
+            'access_level' => $accessLevel,
+            'required_metadata' => [],
+            'default_region' => 'Sulawesi Tengah',
+        ]);
+        $period = CollectionPeriod::query()->create([
+            'data_master_id' => $dataMaster->getKey(),
+            'name' => 'Periode '.$publishedAt->year,
+            'starts_on' => $publishedAt->startOfMonth()->toDateString(),
+            'ends_on' => $publishedAt->endOfMonth()->toDateString(),
+            'status' => 'closed',
+        ]);
+        $task = $period->tasks()->create([
+            'organization_id' => $organization->getKey(),
+            'status' => 'submitted',
+            'issued_at' => $publishedAt,
+        ]);
+
+        StatisticalSubmission::query()->create([
+            'collection_task_id' => $task->getKey(),
+            'status' => StatisticalSubmission::STATUS_APPROVED,
+            'table_data' => ['values' => []],
+            'metadata' => [],
+            'submitted_at' => $publishedAt,
+            'published_at' => $publishedAt,
+        ]);
+
+        return $dataMaster;
+    };
+
+    $currentMonth = CarbonImmutable::now()->startOfMonth();
+    $currentDataset = $createPublishedDataset('Dataset bulan ini', $currentMonth);
+    $createPublishedDataset('Dataset lain bulan ini', $currentMonth);
+    $createPublishedDataset('Dataset tahun lalu', $currentMonth->subYear()->startOfYear());
+    $createPublishedDataset('Dataset tahun lalu', $currentMonth->subYear()->startOfYear(), 'shared');
+
+    $this->get(route('dataset.show', $currentDataset))
+        ->assertOk();
+    $this->get(route('dataset.show', DataMaster::query()->where('access_level', 'shared')->first()))
+        ->assertNotFound();
+
+    $this->get(route('dashboard'))
+        ->assertOk()
+        ->assertViewHas('monthlyStatistics', function (array $statistics) use ($currentMonth): bool {
+            $currentYear = $currentMonth->year;
+            $currentMonthIndex = $currentMonth->month - 1;
+            $previousYear = $currentYear - 1;
+
+            return $statistics[$currentYear]['datasets'][$currentMonthIndex] === 2
+                && $statistics[$currentYear]['views'][$currentMonthIndex] === 1
+                && $statistics[$previousYear]['datasets'][0] === 1;
+        })
+        ->assertSee('id="statsYear"', false)
+        ->assertSee('id="datasetMonthlyChart"', false)
+        ->assertSee('id="datasetViewsMonthlyChart"', false)
+        ->assertSee('addEventListener(\'change\', updateStatisticsCharts)', false);
+
+    expect(Visitor::query()->count())->toBe(1);
 });

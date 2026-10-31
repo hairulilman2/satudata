@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
 use App\Models\Organization;
+use App\Models\Visitor;
 use App\Services\DatasetCatalog;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -23,14 +25,19 @@ class DatasetController extends Controller
         }
 
         $publicIndicators = $catalog->indicators($request->user(), organizationId: $organizationId);
+        $categories = Category::query()->orderBy('name')->get(['id', 'name']);
 
-        return view('landing.dataset', compact('organization', 'publicIndicators'));
+        return view('landing.dataset', compact('organization', 'publicIndicators', 'categories'));
     }
 
     public function show(Request $request, int $dataMasterId, DatasetCatalog $catalog): View
     {
         $indicator = $catalog->indicators($request->user(), dataMasterId: $dataMasterId)->first();
         abort_if($indicator === null, 404);
+
+        if ($indicator['access_level'] === 'public') {
+            Visitor::query()->create();
+        }
 
         return view('landing.dataset-detail', compact('indicator'));
     }

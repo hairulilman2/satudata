@@ -8,7 +8,7 @@
       </summary>
       <div class="admin-profile-popover">
         <a href="{{ route('admin.profile.edit') }}">Profil</a>
-        <form method="POST" action="{{ route('logout') }}">@csrf<button type="submit">Keluar</button></form>
+        <form method="POST" action="{{ route('admin.logout') }}">@csrf<button type="submit">Keluar</button></form>
       </div>
     </details>
   </div>

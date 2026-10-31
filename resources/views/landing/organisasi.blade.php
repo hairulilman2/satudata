@@ -483,11 +483,73 @@ img{max-width:100%;display:block;}
   transition:box-shadow .25s var(--ease),border-color .25s var(--ease);
   cursor:pointer;
 }
+.org-card[hidden]{display:none;}
 
 .org-card:hover{
   box-shadow:0 4px 14px rgba(20,71,201,.12);
   border-color:#7ea2ff;
 }
+
+.organization-filter-bar{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px;
+  margin:0 0 16px;
+}
+.organization-filter-actions{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-left:auto;
+}
+.organization-filter-control{
+  position:relative;
+  display:flex;
+  align-items:center;
+  flex:0 0 auto;
+  color:#667085;
+}
+.organization-filter-control svg{
+  position:absolute;
+  left:11px;
+  width:15px;
+  height:15px;
+  pointer-events:none;
+}
+.organization-filter-control input,
+.organization-filter-control select{
+  height:36px;
+  border:1px solid #d5dbe5;
+  border-radius:7px;
+  background:#fff;
+  color:#475467;
+  font:inherit;
+  font-size:11px;
+}
+.organization-filter-control input{
+  width:210px;
+  padding:0 12px 0 34px;
+}
+.organization-filter-control select{
+  min-width:100px;
+  padding:0 28px 0 33px;
+  cursor:pointer;
+}
+.organization-filter-control input:focus,
+.organization-filter-control select:focus{
+  outline:2px solid rgba(22,136,248,.25);
+  border-color:#1688f8;
+}
+.organization-filter-empty{
+  padding:18px 12px;
+  color:#667085;
+  font-size:12px;
+  text-align:center;
+  border:1px dashed #d5dbe5;
+  border-radius:9px;
+}
+.organization-filter-empty[hidden]{display:none;}
 
 .org-header{
   display:flex;
@@ -587,7 +649,7 @@ img{max-width:100%;display:block;}
   display:flex;
   align-items:center;
   justify-content:flex-end;
-  flex-wrap:wrap;
+  flex-wrap:nowrap;
   gap:8px;
 }
 .organization-sort{
@@ -640,10 +702,11 @@ img{max-width:100%;display:block;}
 .organization-browser.has-selection{
   display:grid;
   grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-  grid-template-areas:"toolbar detail" "organizations detail";
+  grid-template-areas:"filters detail" "toolbar detail" "organizations detail";
   align-items:start;
   gap:10px 14px;
 }
+.organization-browser.has-selection .organization-filter-bar{grid-area:filters;margin:0;}
 .organization-browser.has-selection .organization-toolbar{grid-area:toolbar;margin:0;}
 .organization-browser.has-selection .organisasi-grid{grid-area:organizations;}
 .organization-browser.has-selection .opd-detail{
@@ -918,9 +981,33 @@ img{max-width:100%;display:block;}
 }
 
 .footer-copyright{
+  display:flex;
+  align-items:center;
+  gap:16px;
   font-size:12px;
   color:rgba(255,255,255,0.75);
 }
+
+.back-to-top{
+  width:38px;
+  height:38px;
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border:1px solid rgba(255,255,255,0.2);
+  border-radius:10px;
+  background:rgba(255,255,255,0.1);
+  color:#fff;
+  cursor:pointer;
+  transition:all .25s ease;
+}
+.back-to-top:hover{
+  background:rgba(255,255,255,0.2);
+  border-color:rgba(255,255,255,0.4);
+  transform:translateY(-3px);
+}
+.back-to-top svg{width:18px;height:18px;}
 
 @media(max-width:1080px){
   .footer-grid{grid-template-columns:1fr 1fr;}
@@ -937,12 +1024,17 @@ img{max-width:100%;display:block;}
   .filter-actions{width:100%;justify-content:stretch;}
   .btn-filter,.btn-reset{flex:1;}
   .opd-detail-info{grid-template-columns:1fr;}
-  .organization-browser.has-selection{grid-template-columns:minmax(0,1fr);grid-template-areas:"toolbar" "organizations" "detail";}
+  .organization-browser.has-selection{grid-template-columns:minmax(0,1fr);grid-template-areas:"filters" "toolbar" "organizations" "detail";}
   .organization-browser.has-selection .opd-detail{position:static;}
 }
 @media(max-width:560px){
+  .organization-filter-bar{align-items:stretch;flex-direction:column;}
+  .organization-filter-actions{align-self:flex-end;margin-left:0;}
+  .organization-filter-control,.organization-filter-control input,.organization-filter-control select{width:100%;}
+  .organization-filter-control select{min-height:40px;}
+  .organization-filter-control input{height:40px;}
   .organization-toolbar{align-items:flex-start;}
-  .organization-toolbar-controls{width:100%;justify-content:space-between;}
+  .organization-toolbar-controls{width:100%;justify-content:space-between;gap:5px;}
   .organization-sort{font-size:9px;}
   .opd-detail{padding:16px;}
   .opd-detail-stats{grid-template-columns:1fr;gap:7px;}
@@ -997,6 +1089,16 @@ body.dark .org-card-arrow{background:#1b3457;color:#8fc7ff;}
 body.dark .organization-view-toggle,body.dark .organization-sort-select{border-color:#354362;background:#0b1020;color:#e4eaf5;color-scheme:dark;}
 body.dark .organization-view-button{color:#9aa8c0;}
 body.dark .organization-view-button[aria-pressed="true"]{background:#1688f8;color:#fff;}
+body.dark .organization-filter-control{color:#9aa8c0;}
+body.dark .organization-filter-control input,
+body.dark .organization-filter-control select{
+  background:#0b1020;
+  border-color:#354362;
+  color:#e4eaf5;
+  color-scheme:dark;
+}
+body.dark .organization-filter-control select option{background:#111b35;color:#e4eaf5;}
+body.dark .organization-filter-empty{border-color:#354362;color:#9aa8c0;}
 body.dark .org-stats{border-color:#263653;color:#aab6cc;}
 body.dark .org-stats svg{color:#8998b6;}
 body.dark .opd-detail{border-color:#1e2a47;background:#111b35;}
@@ -1163,16 +1265,30 @@ body.dark .site-footer{background:linear-gradient(135deg,#08132e 0%,#102750 100%
     </section>
   @endif
 
-  <div class="organization-toolbar">
-    <h2 class="section-title">Daftar Organisasi Perangkat Daerah</h2>
-    <div class="organization-toolbar-controls">
-      <span class="organization-sort">
-        @if ($totalOrganisasi > 0)
-          Menampilkan 1–{{ number_format($totalOrganisasi, 0, ',', '.') }} dari {{ number_format($totalOrganisasi, 0, ',', '.') }} organisasi
-        @else
-          Menampilkan 0 organisasi
-        @endif
-      </span>
+  <div class="organization-filter-bar" role="search" aria-label="Filter organisasi perangkat daerah">
+    <label class="organization-filter-control">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="organization-search" type="search" placeholder="Cari berdasarkan nama OPD" aria-label="Cari berdasarkan nama OPD">
+    </label>
+    <label class="organization-filter-control">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m20 13-7 7-10-10 7-7 10 10Z"/><circle cx="7.5" cy="7.5" r="1"/></svg>
+      <select id="organization-category-filter" aria-label="Kategori organisasi">
+        <option value="">Kategori</option>
+        @foreach ($organizationCategories as $category)
+          <option value="{{ $category }}">{{ $category }}</option>
+        @endforeach
+      </select>
+    </label>
+    <label class="organization-filter-control">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4v18M19 21V11l-7-4"/><path d="M8 9v1m0 3v1m0 3v1m8-3v1m0 3v1"/></svg>
+      <select id="organization-type-filter" aria-label="Jenis OPD">
+        <option value="">Jenis OPD</option>
+        @foreach ($organizationTypes as $type)
+          <option value="{{ $type }}">{{ $type }}</option>
+        @endforeach
+      </select>
+    </label>
+    <div class="organization-filter-actions">
       <div class="organization-view-toggle" role="group" aria-label="Tampilan organisasi">
         <button class="organization-view-button" type="button" data-organization-view="grid" aria-label="Tampilan grid" title="Tampilan grid" aria-pressed="true">
           <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
@@ -1191,6 +1307,16 @@ body.dark .site-footer{background:linear-gradient(135deg,#08132e 0%,#102750 100%
     </div>
   </div>
 
+  <div class="organization-toolbar">
+    <h2 class="section-title">Daftar Organisasi Perangkat Daerah</h2>
+    <div class="organization-toolbar-controls">
+      <span class="organization-sort">
+        Menampilkan <strong id="organization-visible-count">{{ number_format($totalOrganisasi, 0, ',', '.') }}</strong>
+        dari <span id="organization-total-count">{{ number_format($totalOrganisasi, 0, ',', '.') }}</span> organisasi
+      </span>
+    </div>
+  </div>
+
   @if ($organisasi->isEmpty())
     <div class="empty-state">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1206,6 +1332,9 @@ body.dark .site-footer{background:linear-gradient(135deg,#08132e 0%,#102750 100%
           class="org-card"
           href="{{ route('organisasi', ['organization' => $organization->getKey()]) }}#selected-opd-title"
           data-organization-name="{{ $organization->name }}"
+          data-organization-alias="{{ $organization->alias }}"
+          data-organization-category="{{ $organization->organization_category }}"
+          data-organization-type="{{ $organization->organization_type }}"
           data-dataset-count="{{ $publishedDatasetCounts[$organization->getKey()] ?? 0 }}"
           @if($selectedOrganization?->is($organization)) aria-current="true" @endif
         >
@@ -1232,6 +1361,7 @@ body.dark .site-footer{background:linear-gradient(135deg,#08132e 0%,#102750 100%
         </a>
       @endforeach
     </div>
+    <p class="organization-filter-empty" id="organization-filter-empty" hidden>Tidak ada organisasi yang cocok dengan filter.</p>
   @endif
   </div>
 </section>
@@ -1318,6 +1448,11 @@ body.dark .site-footer{background:linear-gradient(135deg,#08132e 0%,#102750 100%
       </div>
       <div class="footer-copyright">
         © 2026 Dinas Komunikasi, Informatika, Persandian dan Statistik Provinsi Sulawesi Tengah
+        <button class="back-to-top" id="backToTop" type="button" aria-label="Kembali ke atas">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 19V5M5 12l7-7 7 7"/>
+          </svg>
+        </button>
       </div>
     </div>
   </div>
@@ -1326,9 +1461,51 @@ body.dark .site-footer{background:linear-gradient(135deg,#08132e 0%,#102750 100%
 </div>
 
 <script nonce="{{ $cspNonce }}">
+document.getElementById('backToTop')?.addEventListener('click', () => {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
 const organizationGrid = document.getElementById('organization-grid');
 const organizationViewButtons = document.querySelectorAll('[data-organization-view]');
 const organizationSort = document.getElementById('organization-sort');
+const organizationSearch = document.getElementById('organization-search');
+const organizationCategoryFilter = document.getElementById('organization-category-filter');
+const organizationTypeFilter = document.getElementById('organization-type-filter');
+const organizationVisibleCount = document.getElementById('organization-visible-count');
+const organizationFilterEmpty = document.getElementById('organization-filter-empty');
+
+const normalizeOrganizationFilter = (value) => value.trim().toLocaleLowerCase('id');
+const applyOrganizationFilters = () => {
+  if (!organizationGrid) return;
+
+  const search = normalizeOrganizationFilter(organizationSearch?.value ?? '');
+  const category = normalizeOrganizationFilter(organizationCategoryFilter?.value ?? '');
+  const type = normalizeOrganizationFilter(organizationTypeFilter?.value ?? '');
+  const cards = Array.from(organizationGrid.querySelectorAll('.org-card'));
+  let visibleCount = 0;
+
+  cards.forEach((card) => {
+    const name = normalizeOrganizationFilter(card.dataset.organizationName ?? '');
+    const alias = normalizeOrganizationFilter(card.dataset.organizationAlias ?? '');
+    const cardCategory = normalizeOrganizationFilter(card.dataset.organizationCategory ?? '');
+    const cardType = normalizeOrganizationFilter(card.dataset.organizationType ?? '');
+    const matches = (!search || name.includes(search) || alias.includes(search))
+      && (!category || cardCategory === category)
+      && (!type || cardType === type);
+
+    card.hidden = !matches;
+    if (matches) visibleCount++;
+  });
+
+  if (organizationVisibleCount) {
+    organizationVisibleCount.textContent = new Intl.NumberFormat('id-ID').format(visibleCount);
+  }
+  if (organizationFilterEmpty) organizationFilterEmpty.hidden = visibleCount > 0;
+};
+
+organizationSearch?.addEventListener('input', applyOrganizationFilters);
+organizationCategoryFilter?.addEventListener('change', applyOrganizationFilters);
+organizationTypeFilter?.addEventListener('change', applyOrganizationFilters);
 
 organizationViewButtons.forEach((button) => {
   button.addEventListener('click', () => {

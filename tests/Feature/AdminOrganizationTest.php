@@ -39,8 +39,8 @@ it('lets an administrator manage perangkat daerah records', function (): void {
         ->assertSee('label for="organizationAlias"', false)
         ->assertSee('Simpan')
         ->assertSee('<script nonce="', false)
-        ->assertSee('href="' . route('admin.organizations.index') . '"', false)
-        ->assertSee('action="' . route('logout') . '"', false);
+        ->assertSee('href="'.route('admin.organizations.index').'"', false)
+        ->assertSee('action="'.route('admin.logout').'"', false);
 
     $this->post(route('admin.organizations.store'), [
         'code' => '001',

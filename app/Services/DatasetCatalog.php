@@ -147,6 +147,7 @@ class DatasetCatalog
             'organization' => $dataMaster->organization->name,
             'description' => $latestSubmission->metadata['definition'] ?? null,
             'year' => $latestSubmission->collectionTask->collectionPeriod->starts_on->format('Y'),
+            'published_at' => $latestSubmission->published_at->toIso8601String(),
             'period' => $latestSubmission->table_data['period']
                 ?? $latestSubmission->collectionTask->collectionPeriod->name,
             'chart_type' => $chartType,

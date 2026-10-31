@@ -878,6 +878,16 @@ it('renders public datasets as compact cards with description and metadata badge
         ->assertSee('data-public-map', false);
 });
 
+it('lists categories from the category records in the dataset filter', function (): void {
+    $economy = Category::query()->create(['name' => 'Ekonomi']);
+    $education = Category::query()->create(['name' => 'Pendidikan']);
+
+    $this->get(route('dataset'))
+        ->assertSee('<option value="">Kategori</option>', false)
+        ->assertSee('<option value="'.$economy->id.'">Ekonomi</option>', false)
+        ->assertSee('<option value="'.$education->id.'">Pendidikan</option>', false);
+});
+
 it('shows a published standard dataset on its own detail page', function (): void {
     $context = createOperatorTask(['name' => 'Detail Indikator Penduduk']);
     StatisticalSubmission::query()->create([

@@ -7,6 +7,7 @@ use App\Support\PortalAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
@@ -14,12 +15,10 @@ class AuthController extends Controller
 {
     private const FAILED_MESSAGE = 'Email, kata sandi, atau jenis akun tidak sesuai.';
 
-    public function showLoginForm(): View|RedirectResponse
-    {
-        if (Auth::check()) {
-            return redirect()->route($this->dashboardRouteForRole(Auth::user()->role));
-        }
+    private const PORTAL_GUARDS = ['admin', 'operator'];
 
+    public function showLoginForm(): View
+    {
         return view('auth.login');
     }
 
@@ -32,22 +31,27 @@ class AuthController extends Controller
 
         $credentials['email'] = mb_strtolower(trim($credentials['email']));
 
-        if (! Auth::attempt($credentials + ['is_active' => true], $request->boolean('remember'))) {
+        $user = User::query()
+            ->where('email', $credentials['email'])
+            ->where('is_active', true)
+            ->first();
+
+        if (
+            ! $user instanceof User
+            || ! in_array($user->role, self::PORTAL_GUARDS, true)
+            || ! Hash::check($credentials['password'], $user->password)
+        ) {
             return back()
                 ->withErrors(['email' => self::FAILED_MESSAGE])
                 ->onlyInput('email');
         }
 
-        $user = Auth::user();
-
-        if (! $user instanceof User || ! PortalAccess::allowsUser($user)) {
+        if (! PortalAccess::allowsUser($user)) {
             Log::warning('Login ditolak karena akun tidak memiliki akses portal.', [
                 'email' => $credentials['email'],
                 'ip' => $request->ip(),
                 'daftar_akses_terisi' => PortalAccess::isConfigured(),
             ]);
-
-            Auth::logout();
 
             return back()
                 ->withErrors(['email' => PortalAccess::isConfigured()
@@ -55,6 +59,8 @@ class AuthController extends Controller
                     : 'Akses portal belum dikonfigurasi. Isi PORTAL_ALLOWED_EMAILS di file .env.'])
                 ->onlyInput('email');
         }
+
+        Auth::guard($user->role)->login($user, $request->boolean('remember'));
 
         $request->session()->regenerate();
 
@@ -67,9 +73,39 @@ class AuthController extends Controller
 
     public function logout(Request $request): RedirectResponse
     {
-        Auth::logout();
+        foreach (self::PORTAL_GUARDS as $guard) {
+            Auth::guard($guard)->logout();
+        }
+
+        Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
+        return redirect()->route('login');
+    }
+
+    public function logoutAdmin(Request $request): RedirectResponse
+    {
+        return $this->logoutPortalGuard($request, 'admin');
+    }
+
+    public function logoutOperator(Request $request): RedirectResponse
+    {
+        return $this->logoutPortalGuard($request, 'operator');
+    }
+
+    private function logoutPortalGuard(Request $request, string $guard): RedirectResponse
+    {
+        Auth::guard($guard)->logout();
+        $request->session()->regenerateToken();
+
+        if (Auth::guard('admin')->check()) {
+            return redirect()->route('admin.dashboard');
+        }
+
+        if (Auth::guard('operator')->check()) {
+            return redirect()->route('operator.dashboard');
+        }
 
         return redirect()->route('login');
     }

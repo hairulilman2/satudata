@@ -315,18 +315,10 @@ body.dark .db-stats-head select{
   background:#fff;border:1px solid var(--ink-100,#e7eaf1);
   border-radius:14px;padding:20px 22px;
   min-width:0;
-  transition:box-shadow .25s var(--ease),border-color .25s var(--ease);
-}
-.db-stat-chart:hover{
-  box-shadow:0 8px 24px rgba(20,71,201,.14),0 2px 6px rgba(16,24,40,.06);
-  border-color:#7ea2ff;
 }
 body.dark .db-stat-chart{
   background:#1a2332;
   border-color:#2d3748;
-}
-body.dark .db-stat-chart:hover{
-  border-color:#7ea2ff;
 }
 body.dark .db-stat-chart .lbl{
   color:#94a3b8;
@@ -355,11 +347,12 @@ body.dark .db-panel{
 
 .chart-tooltip{
   position:fixed;
-  background:#101828;
-  color:#fff;
+  background:#fff;
+  color:#101828;
+  border:1px solid #e5e7eb;
   border-radius:10px;
   padding:10px 14px;
-  box-shadow:0 4px 12px rgba(0,0,0,0.15);
+  box-shadow:0 4px 12px rgba(16,24,40,0.15);
   pointer-events:none;
   opacity:0;
   transition:opacity .2s ease;
@@ -425,6 +418,7 @@ body.dark .db-panel{
 }
 .db-stat-chart .trend.up{color:#0a8f4a;}
 .db-stat-chart .trend.down{color:#c0392b;}
+.db-stat-chart .trend.neutral{color:#9ca3af;background:#f3f4f6;padding:2px 7px;border-radius:20px;font-size:11px;font-weight:700;}
 
 .db-stat-chart-big{
   display:flex;gap:var(--chart-column-gap);margin-top:12px;
@@ -543,6 +537,229 @@ body.dark .db-panel-head-text p{
   color:var(--ink-500,#5b6478);
   line-height:1.4;
 }
+
+.db-feature-strip{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  margin-top:36px;
+  overflow:hidden;
+  background:#fff;
+  border:1px solid #d9dee8;
+  border-radius:14px;
+}
+.db-feature-item{
+  display:flex;
+  align-items:flex-start;
+  gap:12px;
+  padding:18px 16px;
+}
+.db-feature-item + .db-feature-item{border-left:1px solid #e7eaf1;}
+.db-feature-icon{
+  width:28px;
+  height:28px;
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:8px;
+  background:#e8f0fe;
+  color:#1c5cf0;
+}
+.db-feature-icon svg{width:16px;height:16px;}
+.db-feature-item:nth-child(2) .db-feature-icon{color:#10a875;}
+.db-feature-item:nth-child(3) .db-feature-icon{color:#f08a24;}
+.db-feature-item h3{
+  margin:0 0 4px;
+  color:#2563eb;
+  font-size:11.5px;
+  font-weight:700;
+}
+.db-feature-item p{
+  margin:0;
+  color:#475467;
+  font-size:11px;
+  line-height:1.45;
+}
+
+.db-latest-section{margin-top:42px;}
+.db-latest-heading{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  margin-bottom:16px;
+}
+.db-latest-title{
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+}
+.db-latest-title-icon{
+  width:30px;
+  height:30px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex:0 0 auto;
+  border-radius:9px;
+  background:#e8f0fe;
+  color:#1c5cf0;
+}
+.db-latest-title-icon svg{width:16px;height:16px;}
+.db-latest-title h2{
+  margin:0;
+  color:#101828;
+  font-size:16px;
+  font-weight:700;
+}
+.db-latest-title p{
+  margin:3px 0 0;
+  color:#667085;
+  font-size:11px;
+  line-height:1.4;
+}
+.db-latest-all{
+  flex:0 0 auto;
+  color:#1c5cf0;
+  font-size:11px;
+  font-weight:700;
+}
+.db-latest-grid{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:14px;
+}
+.db-latest-card{
+  display:flex;
+  min-width:0;
+  min-height:220px;
+  flex-direction:column;
+  padding:15px;
+  background:#fff;
+  border:1px solid #d9dee8;
+  border-radius:14px;
+}
+.db-latest-card-header{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-bottom:14px;
+  color:#344054;
+  font-size:11px;
+  font-weight:600;
+}
+.db-latest-org-mark{
+  width:28px;
+  height:28px;
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border:1px solid #e1e7f0;
+  border-radius:50%;
+  color:#667085;
+  font-size:9px;
+  font-weight:600;
+}
+.db-latest-org-name{
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.db-latest-open{
+  margin-left:auto;
+  color:#667085;
+  font-size:16px;
+  line-height:1;
+}
+.db-latest-card h3{
+  display:-webkit-box;
+  overflow:hidden;
+  margin:0 0 8px;
+  color:#101828;
+  font-size:12px;
+  font-weight:700;
+  line-height:1.5;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+}
+.db-latest-card h3 a:hover{color:#1c5cf0;}
+.db-latest-description{
+  display:-webkit-box;
+  overflow:hidden;
+  margin:0;
+  color:#667085;
+  font-size:10px;
+  line-height:1.6;
+  text-transform:uppercase;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:3;
+}
+.db-latest-meta{
+  margin-top:auto;
+  padding-top:14px;
+  color:#475467;
+  font-size:10px;
+}
+.db-latest-empty{
+  grid-column:1/-1;
+  padding:26px;
+  color:#667085;
+  background:#fff;
+  border:1px solid #d9dee8;
+  border-radius:14px;
+  font-size:12px;
+  text-align:center;
+}
+.db-latest-pagination{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-top:16px;
+  color:#667085;
+  font-size:10.5px;
+}
+.db-page-controls{display:flex;align-items:center;gap:5px;}
+.db-page-button{
+  width:36px;
+  height:36px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  color:#344054;
+  background:#fff;
+  border:1px solid #d9dee8;
+  border-radius:7px;
+  font-size:15px;
+}
+.db-page-button.disabled{color:#98a2b3;background:#f8fafc;}
+.db-page-count{
+  min-width:54px;
+  color:#344054;
+  font-weight:700;
+  text-align:center;
+}
+body.dark .db-feature-strip,
+body.dark .db-latest-card,
+body.dark .db-latest-empty,
+body.dark .db-page-button{
+  background:#1a2332;
+  border-color:#2d3748;
+}
+body.dark .db-feature-item + .db-feature-item{border-color:#2d3748;}
+body.dark .db-feature-item p,
+body.dark .db-latest-title p,
+body.dark .db-latest-card-header,
+body.dark .db-latest-description,
+body.dark .db-latest-meta,
+body.dark .db-latest-empty,
+body.dark .db-latest-pagination,
+body.dark .db-page-button,
+body.dark .db-page-count{color:#94a3b8;}
+body.dark .db-latest-title h2,
+body.dark .db-latest-card h3{color:#f1f5f9;}
+body.dark .db-latest-org-mark{border-color:#2d3748;color:#94a3b8;}
 
 /* MAP SECTION */
 .db-map-outer{
@@ -695,7 +912,6 @@ body.dark .db-panel-head-text p{
   display:flex;
   flex-direction:column;
   gap:6px;
-  transition:box-shadow .25s var(--ease),border-color .25s var(--ease);
 }
 body.dark .db-mini-card{
   background:#1a2332;
@@ -706,11 +922,6 @@ body.dark .db-mini-card .mini-lbl{
 }
 body.dark .db-mini-card .mini-num{
   color:#f1f5f9;
-}
-
-.db-mini-card:hover{
-  box-shadow:0 8px 24px rgba(20,71,201,.14);
-  border-color:#7ea2ff;
 }
 
 .db-pop-row .rank,
@@ -796,13 +1007,6 @@ body.dark .db-mini-card .mini-num{
   display:flex;
   flex-direction:column;
   gap:6px;
-  transition:transform .25s var(--ease),box-shadow .25s var(--ease),border-color .25s var(--ease);
-}
-
-.db-mini-card:hover{
-  transform:translateY(-4px);
-  box-shadow:0 8px 24px rgba(20,71,201,.14);
-  border-color:#7ea2ff;
 }
 
 .db-mini-card .mini-top{
@@ -929,6 +1133,7 @@ body.dark .db-mini-card .mini-num{
 @media (max-width:1080px){
   .db-main-grid{grid-template-columns:1fr;}
   .db-side-grid{grid-template-columns:1fr;}
+  .db-latest-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 
 @media (max-width:900px){
@@ -947,6 +1152,13 @@ body.dark .db-mini-card .mini-num{
 }
 @media (max-width:640px){
   .db-kpi-row{grid-template-columns:1fr;}
+  .db-feature-strip{grid-template-columns:1fr;}
+  .db-feature-item + .db-feature-item{border-top:1px solid #e7eaf1;border-left:0;}
+  .db-latest-heading{align-items:flex-start;}
+  .db-latest-grid{grid-template-columns:1fr;}
+  .db-latest-card{min-height:190px;}
+  .db-latest-pagination{align-items:flex-start;flex-direction:column;}
+  .db-page-button{width:32px;height:32px;}
 }
 
 .count-up{font-variant-numeric:tabular-nums;}
@@ -1231,8 +1443,8 @@ body.dark .db-pop-row{
 }
 body.dark .db-topic-list .bar{background:#263451;}
 body.dark .db-stat-chart svg line{stroke:#293653;}
-body.dark .chart-tooltip .tooltip-year{color:var(--night-text);}
-body.dark .chart-tooltip .tooltip-value{color:#c1cbe0;}
+body.dark .chart-tooltip .tooltip-year{color:#101828;}
+body.dark .chart-tooltip .tooltip-value{color:#667085;}
 </style>
 </head>
 <body class="page-fade">
@@ -1339,7 +1551,7 @@ body.dark .theme-switch button[aria-pressed="true"]{background:#263451;color:#f8
         </svg>
         Organizations
       </a>
-      <a href="#">
+      <a href="{{ asset('file/panduan_api.pdf') }}" download="panduan_api.pdf">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/>
         </svg>
@@ -1507,49 +1719,25 @@ body.dark .theme-switch button[aria-pressed="true"]{background:#263451;color:#f8
       <div class="yr-pick">
         Pilih Tahun
         <select id="statsYear">
-          <option>2024</option>
-          <option>2025</option>
-          <option>2026</option>
+          @foreach ($chartYears as $year)
+            <option value="{{ $year }}" @selected($year === now()->year)>{{ $year }}</option>
+          @endforeach
         </select>
       </div>
     </div>
 
     <div class="db-stats-grid">
-      <div class="db-stat-chart" data-chart-type="monthly-orange" data-chart-label="Dataset Tersedia">
+      <div class="db-stat-chart" data-chart-series="datasets" data-chart-label="Dataset Tersedia">
         <div class="lbl">Dataset Tersedia</div>
         <div class="num-row">
-          <span class="num" style="color:#e88a1c;">0</span>
-          <span class="trend neutral" style="color:#9ca3af;background:#f3f4f6;padding:2px 7px;border-radius:20px;font-size:11px;font-weight:700;">↑0%</span>
+          <span class="num" id="datasetYearTotal" style="color:#e88a1c;">0</span>
+          <span class="trend neutral" id="datasetYearTrend">↑0%</span>
         </div>
         <div class="db-stat-chart-big">
           <div class="yaxis-lbl">
-            <span>400</span>
-            <span>300</span>
-            <span>200</span>
-            <span>100</span>
-            <span>0</span>
+            <span>0</span><span>0</span><span>0</span><span>0</span><span>0</span>
           </div>
-          <svg viewBox="0 0 520 180" preserveAspectRatio="none">
-            <line x1="0" y1="6" x2="520" y2="6" stroke="#eef1f6" stroke-width="1"/>
-            <line x1="0" y1="51" x2="520" y2="51" stroke="#eef1f6" stroke-width="1"/>
-            <line x1="0" y1="96" x2="520" y2="96" stroke="#eef1f6" stroke-width="1"/>
-            <line x1="0" y1="141" x2="520" y2="141" stroke="#eef1f6" stroke-width="1"/>
-            <line x1="0" y1="174" x2="520" y2="174" stroke="#eef1f6" stroke-width="1"/>
-            <path d="M6,174 L52,174 L98,174 L144,174 L190,174 L236,174 L282,174 L328,174 L374,174 L420,174 L466,174 L514,174" fill="none" stroke="#e88a1c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M6,174 L52,174 L98,174 L144,174 L190,174 L236,174 L282,174 L328,174 L374,174 L420,174 L466,174 L514,174 L514,174 L6,174 Z" fill="#e88a1c" opacity=".1"/>
-            <circle class="chart-dot" cx="6" cy="174" r="4" fill="#e88a1c" data-month="Jan" data-value="0"/>
-            <circle class="chart-dot" cx="52" cy="174" r="4" fill="#e88a1c" data-month="Feb" data-value="0"/>
-            <circle class="chart-dot" cx="98" cy="174" r="4" fill="#e88a1c" data-month="Mar" data-value="0"/>
-            <circle class="chart-dot" cx="144" cy="174" r="4" fill="#e88a1c" data-month="Apr" data-value="0"/>
-            <circle class="chart-dot" cx="190" cy="174" r="4" fill="#e88a1c" data-month="Mei" data-value="0"/>
-            <circle class="chart-dot" cx="236" cy="174" r="4" fill="#e88a1c" data-month="Jun" data-value="0"/>
-            <circle class="chart-dot" cx="282" cy="174" r="4" fill="#e88a1c" data-month="Jul" data-value="0"/>
-            <circle class="chart-dot" cx="328" cy="174" r="4" fill="#e88a1c" data-month="Agu" data-value="0"/>
-            <circle class="chart-dot" cx="374" cy="174" r="4" fill="#e88a1c" data-month="Sep" data-value="0"/>
-            <circle class="chart-dot" cx="420" cy="174" r="4" fill="#e88a1c" data-month="Okt" data-value="0"/>
-            <circle class="chart-dot" cx="466" cy="174" r="4" fill="#e88a1c" data-month="Nov" data-value="0"/>
-            <circle class="chart-dot" cx="514" cy="174" r="4" fill="#e88a1c" data-month="Des" data-value="0"/>
-          </svg>
+          <svg id="datasetMonthlyChart" viewBox="0 0 520 180" preserveAspectRatio="none" role="img" aria-label="Dataset tersedia per bulan"></svg>
         </div>
         <div class="xaxis-big">
           <span>Jan</span>
@@ -1568,41 +1756,17 @@ body.dark .theme-switch button[aria-pressed="true"]{background:#263451;color:#f8
       </div>
 
       {{-- Dataset Dilihat --}}
-      <div class="db-stat-chart" data-chart-type="monthly-red" data-chart-label="Dataset Dilihat">
+      <div class="db-stat-chart" data-chart-series="views" data-chart-label="Dataset Dilihat">
         <div class="lbl">Dataset Dilihat</div>
         <div class="num-row">
-          <span class="num" style="color:#e02424;">0</span>
-          <span class="trend neutral" style="color:#9ca3af;background:#f3f4f6;padding:2px 7px;border-radius:20px;font-size:11px;font-weight:700;">↓0%</span>
+          <span class="num" id="datasetViewsYearTotal" style="color:#e02424;">0</span>
+          <span class="trend neutral" id="datasetViewsYearTrend">↓0%</span>
         </div>
         <div class="db-stat-chart-big">
           <div class="yaxis-lbl">
-            <span>400</span>
-            <span>300</span>
-            <span>200</span>
-            <span>100</span>
-            <span>0</span>
+            <span>0</span><span>0</span><span>0</span><span>0</span><span>0</span>
           </div>
-          <svg viewBox="0 0 520 180" preserveAspectRatio="none">
-            <line x1="0" y1="6" x2="520" y2="6" stroke="#eef1f6" stroke-width="1"/>
-            <line x1="0" y1="51" x2="520" y2="51" stroke="#eef1f6" stroke-width="1"/>
-            <line x1="0" y1="96" x2="520" y2="96" stroke="#eef1f6" stroke-width="1"/>
-            <line x1="0" y1="141" x2="520" y2="141" stroke="#eef1f6" stroke-width="1"/>
-            <line x1="0" y1="174" x2="520" y2="174" stroke="#eef1f6" stroke-width="1"/>
-            <path d="M6,174 L52,174 L98,174 L144,174 L190,174 L236,174 L282,174 L328,174 L374,174 L420,174 L466,174 L514,174" fill="none" stroke="#e02424" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M6,174 L52,174 L98,174 L144,174 L190,174 L236,174 L282,174 L328,174 L374,174 L420,174 L466,174 L514,174 L514,174 L6,174 Z" fill="#e02424" opacity=".1"/>
-            <circle class="chart-dot" cx="6" cy="174" r="4" fill="#e02424" data-month="Jan" data-value="2"/>
-            <circle class="chart-dot" cx="52" cy="174" r="4" fill="#e02424" data-month="Feb" data-value="0"/>
-            <circle class="chart-dot" cx="98" cy="174" r="4" fill="#e02424" data-month="Mar" data-value="0"/>
-            <circle class="chart-dot" cx="144" cy="174" r="4" fill="#e02424" data-month="Apr" data-value="0"/>
-            <circle class="chart-dot" cx="190" cy="174" r="4" fill="#e02424" data-month="Mei" data-value="0"/>
-            <circle class="chart-dot" cx="236" cy="174" r="4" fill="#e02424" data-month="Jun" data-value="0"/>
-            <circle class="chart-dot" cx="282" cy="174" r="4" fill="#e02424" data-month="Jul" data-value="0"/>
-            <circle class="chart-dot" cx="328" cy="174" r="4" fill="#e02424" data-month="Agu" data-value="0"/>
-            <circle class="chart-dot" cx="374" cy="174" r="4" fill="#e02424" data-month="Sep" data-value="0"/>
-            <circle class="chart-dot" cx="420" cy="174" r="4" fill="#e02424" data-month="Okt" data-value="0"/>
-            <circle class="chart-dot" cx="466" cy="174" r="4" fill="#e02424" data-month="Nov" data-value="0"/>
-            <circle class="chart-dot" cx="514" cy="174" r="4" fill="#e02424" data-month="Des" data-value="0"/>
-          </svg>
+          <svg id="datasetViewsMonthlyChart" viewBox="0 0 520 180" preserveAspectRatio="none" role="img" aria-label="Dataset dilihat per bulan"></svg>
         </div>
         <div class="xaxis-big">
           <span>Jan</span>
@@ -1778,6 +1942,94 @@ body.dark .theme-switch button[aria-pressed="true"]{background:#263451;color:#f8
     </div>
 
   </div>
+
+  <section class="db-feature-strip" aria-label="Prinsip Satu Data Indonesia">
+    <article class="db-feature-item">
+      <div class="db-feature-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m4 12 5 5L20 6"/><path d="m3 7 3 3m7 7 2 2"/></svg>
+      </div>
+      <div>
+        <h3>Standar Data</h3>
+        <p>Mengacu pada prinsip Satu Data Indonesia untuk keterpaduan data.</p>
+      </div>
+    </article>
+    <article class="db-feature-item">
+      <div class="db-feature-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+      </div>
+      <div>
+        <h3>Metadata Baku</h3>
+        <p>Setiap dataset dilengkapi metadata terstandardisasi untuk transparansi.</p>
+      </div>
+    </article>
+    <article class="db-feature-item">
+      <div class="db-feature-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 20 6v5c0 5-3.4 8.2-8 10-4.6-1.8-8-5-8-10V6l8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+      </div>
+      <div>
+        <h3>Interoperabilitas</h3>
+        <p>Format terbuka mendukung pertukaran data antar sistem pemerintah.</p>
+      </div>
+    </article>
+  </section>
+
+  <section class="db-latest-section" aria-labelledby="latest-datasets-title">
+    <div class="db-latest-heading">
+      <div class="db-latest-title">
+        <div class="db-latest-title-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
+        </div>
+        <div>
+          <h2 id="latest-datasets-title">Dataset Terbaru</h2>
+          <p>Jelajahi data terbaru dari pemerintah Provinsi Sulawesi Tengah.</p>
+        </div>
+      </div>
+      <a class="db-latest-all" href="{{ route('dataset') }}">Lihat Semua Data <span aria-hidden="true">→</span></a>
+    </div>
+
+    <div class="db-latest-grid">
+      @forelse ($recentDatasets as $indicator)
+        <article class="db-latest-card">
+          <div class="db-latest-card-header">
+            <span class="db-latest-org-mark" aria-hidden="true">OPD</span>
+            <span class="db-latest-org-name" title="{{ $indicator['organization'] }}">{{ $indicator['organization'] }}</span>
+            <span class="db-latest-open" aria-hidden="true">↗</span>
+          </div>
+          <h3><a href="{{ route('dataset.show', $indicator['id']) }}">{{ $indicator['name'] }}</a></h3>
+          <p class="db-latest-description">{{ $indicator['description'] ?: 'Data '.$indicator['name'].' dari '.$indicator['organization'].'.' }}</p>
+          <div class="db-latest-meta">{{ $indicator['year'] }} · {{ $indicator['category'] ?: 'Tanpa kategori' }}</div>
+        </article>
+      @empty
+        <div class="db-latest-empty">Belum ada dataset terbaru yang dipublikasikan.</div>
+      @endforelse
+    </div>
+
+    @if ($recentDatasets->total() > 0)
+      <nav class="db-latest-pagination" aria-label="Navigasi dataset terbaru">
+        <span>
+          Menampilkan {{ number_format($recentDatasets->firstItem(), 0, ',', '.') }}–{{ number_format($recentDatasets->lastItem(), 0, ',', '.') }}
+          dari {{ number_format($recentDatasets->total(), 0, ',', '.') }} dataset terbaru
+        </span>
+        <div class="db-page-controls">
+          @if ($recentDatasets->onFirstPage())
+            <span class="db-page-button disabled" aria-disabled="true" aria-label="Halaman pertama">«</span>
+            <span class="db-page-button disabled" aria-disabled="true" aria-label="Halaman sebelumnya">‹</span>
+          @else
+            <a class="db-page-button" href="{{ $recentDatasets->url(1) }}" aria-label="Halaman pertama">«</a>
+            <a class="db-page-button" href="{{ $recentDatasets->previousPageUrl() }}" aria-label="Halaman sebelumnya">‹</a>
+          @endif
+          <span class="db-page-count">{{ $recentDatasets->currentPage() }} / {{ $recentDatasets->lastPage() }}</span>
+          @if ($recentDatasets->hasMorePages())
+            <a class="db-page-button" href="{{ $recentDatasets->nextPageUrl() }}" aria-label="Halaman berikutnya">›</a>
+            <a class="db-page-button" href="{{ $recentDatasets->url($recentDatasets->lastPage()) }}" aria-label="Halaman terakhir">»</a>
+          @else
+            <span class="db-page-button disabled" aria-disabled="true" aria-label="Halaman berikutnya">›</span>
+            <span class="db-page-button disabled" aria-disabled="true" aria-label="Halaman terakhir">»</span>
+          @endif
+        </div>
+      </nav>
+    @endif
+  </section>
 </div>
 
 </div>
@@ -2042,7 +2294,7 @@ if (mapSvg) {
       </div>
       <div class="footer-copyright">
         <p>© 2026 Dinas Komunikasi, Informatika, Persandian dan Statistik Provinsi Sulawesi Tengah</p>
-        <button class="back-to-top" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+        <button class="back-to-top" id="backToTop" type="button" aria-label="Kembali ke atas">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 19V5M5 12l7-7 7 7"/>
           </svg>
@@ -2055,109 +2307,145 @@ if (mapSvg) {
 
 
 <script nonce="{{ $cspNonce }}">
-// Chart Tooltip Implementation
-document.addEventListener('DOMContentLoaded', function() {
-  // Get current year from stats year selector
-  const getCurrentYear = () => {
-    const yearSelect = document.getElementById('statsYear');
-    return yearSelect ? yearSelect.value : '2025';
-  };
-  
-  // Setup tooltips for all charts
-  const charts = document.querySelectorAll('[data-chart-type^="monthly-"]');
-  
-  charts.forEach(chart => {
-    setupChartTooltip(chart);
-  });
-  
-  // Update tooltips when year changes
-  const yearSelect = document.getElementById('statsYear');
-  if (yearSelect) {
-    yearSelect.addEventListener('change', function() {
-      charts.forEach(chart => {
-        // Clear existing tooltips
-        const oldHoverAreas = chart.querySelectorAll('.chart-hover-area');
-        oldHoverAreas.forEach(area => area.remove());
-        
-        // Recreate tooltips
-        setupChartTooltip(chart);
-      });
-    });
-  }
+document.getElementById('backToTop')?.addEventListener('click', () => {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 
-function setupChartTooltip(chartElement) {
-  const svg = chartElement.querySelector('svg');
-  if (!svg) return;
-  
-  // Get chart info
-  const chartType = chartElement.dataset.chartType || '';
-  const chartLabel = chartElement.dataset.chartLabel || 'Data';
-  const color = chartType.includes('orange') ? 'orange' : chartType.includes('red') ? 'red' : 'blue';
-  
-  // Create tooltip if not exists
-  let tooltip = document.querySelector('.chart-tooltip');
-  if (!tooltip) {
-    tooltip = document.createElement('div');
-    tooltip.className = 'chart-tooltip';
-    document.body.appendChild(tooltip);
-  }
-  
-  // Get all data dots
-  const dots = chartElement.querySelectorAll('.chart-dot');
-  
-  dots.forEach((dot) => {
-    const month = dot.dataset.month || '';
-    const value = dot.dataset.value || '0';
-    const cx = dot.getAttribute('cx');
-    const cy = dot.getAttribute('cy');
-    
-    // Create invisible hover area
-    const hoverArea = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    hoverArea.setAttribute('cx', cx);
-    hoverArea.setAttribute('cy', cy);
-    hoverArea.setAttribute('r', '15');
-    hoverArea.setAttribute('fill', 'transparent');
-    hoverArea.setAttribute('class', 'chart-hover-area');
-    hoverArea.style.cursor = 'pointer';
-    
-    // Mouse enter - show tooltip
-    hoverArea.addEventListener('mouseenter', function(e) {
-      const currentYear = document.getElementById('statsYear') ? document.getElementById('statsYear').value : '2025';
-      
-      tooltip.innerHTML = `
-        <div class="tooltip-year">Tahun ${currentYear}</div>
-        <div class="tooltip-value">
-          <span class="dot ${color}"></span>
-          ${chartLabel}: <strong>${value}</strong>
-        </div>
-        <div class="tooltip-month">${month} ${currentYear}</div>
-      `;
-      tooltip.classList.add('visible');
-      
-      // Position tooltip
-      const chartRect = chartElement.getBoundingClientRect();
-      const svgRect = svg.getBoundingClientRect();
-      const viewBox = svg.viewBox.baseVal;
-      const scaleX = svgRect.width / viewBox.width;
-      const scaleY = svgRect.height / viewBox.height;
-      
-      const tooltipX = svgRect.left + (parseFloat(cx) * scaleX);
-      const tooltipY = svgRect.top + (parseFloat(cy) * scaleY) - 70;
-      
-      tooltip.style.left = tooltipX + 'px';
-      tooltip.style.top = tooltipY + 'px';
-      tooltip.style.transform = 'translateX(-50%)';
+const MONTHLY_STATISTICS = @js($monthlyStatistics);
+const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+const numberFormatter = new Intl.NumberFormat('id-ID');
+const tooltip = document.createElement('div');
+tooltip.className = 'chart-tooltip';
+document.body.appendChild(tooltip);
+
+function createSvgElement(tagName, attributes) {
+  const element = document.createElementNS(SVG_NAMESPACE, tagName);
+  Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, String(value)));
+  return element;
+}
+
+function showChartTooltip(event, chart, point, year, color) {
+  const label = chart.dataset.chartLabel || 'Data';
+  tooltip.replaceChildren();
+
+  const yearLabel = document.createElement('div');
+  yearLabel.className = 'tooltip-year';
+  yearLabel.textContent = `Tahun ${year}`;
+
+  const valueLabel = document.createElement('div');
+  valueLabel.className = 'tooltip-value';
+  const dot = document.createElement('span');
+  dot.className = `dot ${color}`;
+  const value = document.createElement('strong');
+  value.textContent = numberFormatter.format(point.value);
+  valueLabel.append(dot, document.createTextNode(`${label}: `), value);
+
+  const monthLabel = document.createElement('div');
+  monthLabel.className = 'tooltip-month';
+  monthLabel.textContent = `${point.month} ${year}`;
+  tooltip.append(yearLabel, valueLabel, monthLabel);
+  tooltip.classList.add('visible');
+
+  const rect = event.currentTarget.getBoundingClientRect();
+  tooltip.style.left = `${event.clientX || rect.left + rect.width / 2}px`;
+  tooltip.style.top = `${Math.max(8, (event.clientY || rect.top) - 70)}px`;
+  tooltip.style.transform = 'translateX(-50%)';
+}
+
+function renderMonthlyChart(chart, values, year, color, series) {
+  const svg = chart.querySelector('svg');
+  const axisLabels = chart.querySelectorAll('.yaxis-lbl span');
+  if (!svg || values.length !== 12) return;
+
+  const maximum = Math.max(4, Math.ceil(Math.max(...values) / 4) * 4);
+  axisLabels.forEach((label, index) => {
+    label.textContent = numberFormatter.format(maximum * (4 - index) / 4);
+  });
+
+  svg.replaceChildren();
+  [6, 48, 90, 132, 174].forEach(y => {
+    svg.appendChild(createSvgElement('line', {
+      x1: 0, y1: y, x2: 520, y2: y, stroke: '#eef1f6', 'stroke-width': 1,
+    }));
+  });
+
+  const points = values.map((value, index) => ({
+    x: 6 + index * (508 / 11),
+    y: 174 - (value / maximum) * 168,
+    value,
+    month: MONTH_LABELS[index],
+  }));
+  const linePath = points.map((point, index) =>
+    `${index === 0 ? 'M' : 'L'}${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' ');
+  const areaPath = `${linePath} L514,174 L6,174 Z`;
+  svg.appendChild(createSvgElement('path', {
+    d: areaPath, fill: color, opacity: '.1',
+  }));
+  svg.appendChild(createSvgElement('path', {
+    d: linePath, fill: 'none', stroke: color, 'stroke-width': 2.6,
+    'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+  }));
+
+  points.forEach(point => {
+    const ariaLabel = `${point.month} ${year}: ${numberFormatter.format(point.value)}`;
+    const circle = createSvgElement('circle', {
+      cx: point.x.toFixed(1), cy: point.y.toFixed(1), r: 4, fill: color,
+      class: 'chart-dot', 'pointer-events': 'none',
     });
-    
-    // Mouse leave - hide tooltip
-    hoverArea.addEventListener('mouseleave', function() {
-      tooltip.classList.remove('visible');
+    svg.appendChild(circle);
+
+    const hoverArea = createSvgElement('circle', {
+      cx: point.x.toFixed(1), cy: point.y.toFixed(1), r: 15, fill: 'transparent',
+      class: 'chart-hover-area', tabindex: 0, role: 'img', 'aria-label': ariaLabel,
     });
-    
+    hoverArea.addEventListener('mouseenter', event => showChartTooltip(event, chart, point, year, series));
+    hoverArea.addEventListener('focus', event => showChartTooltip(event, chart, point, year, series));
+    hoverArea.addEventListener('mouseleave', () => tooltip.classList.remove('visible'));
+    hoverArea.addEventListener('blur', () => tooltip.classList.remove('visible'));
     svg.appendChild(hoverArea);
   });
 }
+
+function updateYearTrend(trend, current, previous) {
+  const difference = current - previous;
+  trend.className = `trend ${difference > 0 ? 'up' : difference < 0 ? 'down' : 'neutral'}`;
+  if (difference === 0) {
+    trend.textContent = '→0%';
+  } else if (previous === 0) {
+    trend.textContent = `${difference > 0 ? '↑' : '↓'}Baru`;
+  } else {
+    trend.textContent = `${difference > 0 ? '↑' : '↓'}${Math.round(Math.abs(difference / previous) * 100)}%`;
+  }
+}
+
+function updateStatisticsCharts() {
+  const yearSelect = document.getElementById('statsYear');
+  if (!yearSelect) return;
+  const year = Number(yearSelect.value);
+  const current = MONTHLY_STATISTICS[year] || { datasets: Array(12).fill(0), views: Array(12).fill(0) };
+  const previous = MONTHLY_STATISTICS[year - 1] || { datasets: Array(12).fill(0), views: Array(12).fill(0) };
+
+  document.querySelectorAll('[data-chart-series]').forEach(chart => {
+    const series = chart.dataset.chartSeries;
+    const values = current[series] || Array(12).fill(0);
+    const total = values.reduce((sum, value) => sum + value, 0);
+    const totalElement = chart.querySelector('.num');
+    const trendElement = chart.querySelector('.trend');
+    const color = series === 'datasets' ? '#e88a1c' : '#e02424';
+
+    if (totalElement) totalElement.textContent = numberFormatter.format(total);
+    if (trendElement) {
+      const previousTotal = (previous[series] || []).reduce((sum, value) => sum + value, 0);
+      updateYearTrend(trendElement, total, previousTotal);
+    }
+
+    renderMonthlyChart(chart, values, year, color, series === 'datasets' ? 'orange' : 'red');
+  });
+}
+
+document.getElementById('statsYear')?.addEventListener('change', updateStatisticsCharts);
+updateStatisticsCharts();
 </script>
 
 </body>

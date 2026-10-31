@@ -11,7 +11,7 @@
       </summary>
       <div class="admin-profile-popover">
         <a href="{{ route('operator.profile.edit') }}">Profil</a>
-        <form method="POST" action="{{ route('logout') }}">@csrf<button type="submit">Keluar</button></form>
+        <form method="POST" action="{{ route('operator.logout') }}">@csrf<button type="submit">Keluar</button></form>
       </div>
     </details>
   </div>
