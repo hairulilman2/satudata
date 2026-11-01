@@ -30,7 +30,7 @@
 .statistics-badge.is-revision{background:#ffe7d6;color:#b45309;}
 .statistics-badge.is-unavailable{background:#edf0f4;color:#687588;}
 .statistics-badge.is-late{background:#ffe0e0;color:#ad2929;}
-.statistics-actions{display:flex;align-items:center;gap:8px;white-space:nowrap;}
+.statistics-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;width:100%;white-space:nowrap;}
 .statistics-action-denied{display:inline-flex;align-items:center;min-height:30px;padding:0 10px;border:1px solid #f3b4b4;border-radius:6px;background:#fff0f0;color:#b42318;font-size:10px;font-weight:700;}
                   .statistics-action{display:inline-flex;align-items:center;justify-content:center;min-height:30px;width:30px;padding:0;border-radius:6px;background:#1268ee;color:#fff;text-decoration:none;white-space:nowrap;}
                   .statistics-action:hover{background:#0758d7;}

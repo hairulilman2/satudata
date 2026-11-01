@@ -891,7 +891,7 @@ if (recommendationUpload) {
             const headers = sheet[0].map(normalizeHeader);
             const columnIndexes = columns.map((column) => headers.indexOf(normalizeHeader(column)));
             if (columnIndexes.some((index) => index < 0)) {
-                throw new Error("Nama kolom pada file tidak sesuai dengan susunan tabel rekomendasi.");
+                throw new Error("Nama kolom pada file tidak sesuai dengan susunan tabel.");
             }
 
             let rows = sheet.slice(1)

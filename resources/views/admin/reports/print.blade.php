@@ -6,6 +6,8 @@
 <style>
 *{box-sizing:border-box;}
 body{margin:0;background:#f3f4f6;color:#172235;font-family:Arial,sans-serif;}
+#content{opacity:1!important;}
+#loader{display:none!important;}
 .print-report{width:min(100% - 40px,1200px);margin:30px auto;padding:32px;background:#fff;}
 .print-report-header{margin-bottom:24px;text-align:center;}
 .print-report-header h1{margin:0;font-size:20px;text-transform:uppercase;}
@@ -17,7 +19,8 @@ body{margin:0;background:#f3f4f6;color:#172235;font-family:Arial,sans-serif;}
 .print-report-empty{text-align:center!important;color:#64748b;}
 .print-report-toolbar{width:min(100% - 40px,1200px);margin:20px auto 0;display:flex;justify-content:flex-end;}
 .print-report-toolbar button{padding:9px 14px;border:0;border-radius:6px;background:#1d4ed8;color:#fff;font:inherit;cursor:pointer;}
-@media print{body{background:#fff}.print-report{width:100%;margin:0;padding:0}.print-report-toolbar{display:none}.print-report-table{font-size:9pt}}
+@page{size:A4 landscape;margin:12mm}
+@media print{body{background:#fff}#content{opacity:1!important}#loader{display:none!important}.print-report{width:100%;margin:0;padding:0}.print-report-toolbar{display:none}.print-report-table{font-size:9pt}.print-report-table thead{display:table-header-group}.print-report-table tr{break-inside:avoid}}
 @media(max-width:700px){.print-report{overflow-x:auto;padding:18px}.print-report-table{min-width:680px}}
 </style>
 @endsection

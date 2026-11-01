@@ -634,10 +634,9 @@ img{max-width:100%;display:block;}
 }
 .org-card:hover .org-card-arrow{background:#1769e8;color:#fff;}
 .organization-toolbar{
-  display:flex;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
   align-items:center;
-  justify-content:space-between;
-  flex-wrap:wrap;
   gap:12px;
   margin:0 0 12px;
 }
@@ -645,13 +644,8 @@ img{max-width:100%;display:block;}
   margin:0;
   font-size:14px;
 }
-.organization-toolbar-controls{
-  display:flex;
-  align-items:center;
-  justify-content:flex-end;
-  flex-wrap:nowrap;
-  gap:8px;
-}
+.organization-toolbar-count{grid-column:1;grid-row:2;color:#667085;font-size:10px;text-align:left;white-space:nowrap;}
+.organization-toolbar-count strong{color:#344054;}
 .organization-sort{
   color:#667085;
   font-size:10px;
@@ -701,8 +695,8 @@ img{max-width:100%;display:block;}
 .organization-browser{min-width:0;}
 .organization-browser.has-selection{
   display:grid;
-  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-  grid-template-areas:"filters detail" "toolbar detail" "organizations detail";
+  grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);
+  grid-template-areas:"filters filters" "toolbar toolbar" "organizations detail";
   align-items:start;
   gap:10px 14px;
 }
@@ -1033,8 +1027,9 @@ img{max-width:100%;display:block;}
   .organization-filter-control,.organization-filter-control input,.organization-filter-control select{width:100%;}
   .organization-filter-control select{min-height:40px;}
   .organization-filter-control input{height:40px;}
-  .organization-toolbar{align-items:flex-start;}
-  .organization-toolbar-controls{width:100%;justify-content:space-between;gap:5px;}
+  .organization-toolbar{grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px;}
+  .organization-toolbar .section-title{grid-column:1;grid-row:1;}
+  .organization-toolbar-count{grid-column:1 / -1;grid-row:2;text-align:left;}
   .organization-sort{font-size:9px;}
   .opd-detail{padding:16px;}
   .opd-detail-stats{grid-template-columns:1fr;gap:7px;}
@@ -1309,12 +1304,10 @@ body.dark .site-footer{background:linear-gradient(135deg,#08132e 0%,#102750 100%
 
   <div class="organization-toolbar">
     <h2 class="section-title">Daftar Organisasi Perangkat Daerah</h2>
-    <div class="organization-toolbar-controls">
-      <span class="organization-sort">
-        Menampilkan <strong id="organization-visible-count">{{ number_format($totalOrganisasi, 0, ',', '.') }}</strong>
-        dari <span id="organization-total-count">{{ number_format($totalOrganisasi, 0, ',', '.') }}</span> organisasi
-      </span>
-    </div>
+    <span class="organization-toolbar-count">
+      Menampilkan <strong id="organization-visible-count">{{ number_format($totalOrganisasi, 0, ',', '.') }}</strong>
+      dari <span id="organization-total-count">{{ number_format($totalOrganisasi, 0, ',', '.') }}</span> organisasi
+    </span>
   </div>
 
   @if ($organisasi->isEmpty())
@@ -1466,6 +1459,7 @@ document.getElementById('backToTop')?.addEventListener('click', () => {
 });
 
 const organizationGrid = document.getElementById('organization-grid');
+const organizationBrowser = document.querySelector('.organization-browser');
 const organizationViewButtons = document.querySelectorAll('[data-organization-view]');
 const organizationSort = document.getElementById('organization-sort');
 const organizationSearch = document.getElementById('organization-search');
@@ -1473,8 +1467,41 @@ const organizationCategoryFilter = document.getElementById('organization-categor
 const organizationTypeFilter = document.getElementById('organization-type-filter');
 const organizationVisibleCount = document.getElementById('organization-visible-count');
 const organizationFilterEmpty = document.getElementById('organization-filter-empty');
+let organizationCloseTimer;
 
 const normalizeOrganizationFilter = (value) => value.trim().toLocaleLowerCase('id');
+const closeOrganizationProfile = () => {
+  if (!organizationBrowser?.classList.contains('has-selection')) return;
+
+  const detail = organizationBrowser.querySelector('.opd-detail');
+  if (!detail) return;
+
+  const loader = document.getElementById('loader');
+  const content = document.getElementById('content');
+  if (loader && content) {
+    loader.classList.remove('hide');
+    content.classList.remove('show');
+    window.clearTimeout(organizationCloseTimer);
+    organizationCloseTimer = window.setTimeout(() => {
+      loader.classList.add('hide');
+      content.classList.add('show');
+    }, 1200);
+  }
+
+  organizationBrowser.classList.remove('has-selection');
+  detail.remove();
+  organizationGrid?.querySelector('[aria-current="true"]')?.removeAttribute('aria-current');
+
+  const url = new URL(window.location.href);
+  url.searchParams.delete('organization');
+  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+};
+
+document.addEventListener('click', (event) => {
+  if (!(event.target instanceof Element) || event.target.closest('#organization-grid')) return;
+  closeOrganizationProfile();
+}, true);
+
 const applyOrganizationFilters = () => {
   if (!organizationGrid) return;
 

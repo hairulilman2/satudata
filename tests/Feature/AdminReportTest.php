@@ -70,13 +70,21 @@ it('provides a CSV export for every report card', function (): void {
         $response = $this->get(route('admin.reports.export', [$report, 'csv']));
 
         $response->assertOk()
+            ->assertDownload(\Illuminate\Support\Str::slug(AdminReportController::REPORTS[$report]['title']).'-'.now()->format('Ymd').'.csv')
             ->assertHeader('content-type', 'text/csv; charset=UTF-8');
 
-        expect($response->streamedContent())->toStartWith("\xEF\xBB\xBF");
+        expect($response->streamedContent())
+            ->toStartWith("\xEF\xBB\xBF")
+            ->toContain(match ($report) {
+                'pengguna' => 'Nama Pengguna',
+                'opd' => 'Nama Perangkat Daerah',
+                'sumber-data' => 'Nama Data',
+                'rekomendasi' => 'Nama Data',
+            });
     }
 });
 
-it('renders a printable report and restricts report exports to administrators', function (): void {
+it('provides a printable PDF report for every report card and restricts exports to administrators', function (): void {
     $admin = User::factory()->create([
         'email' => 'admin@example.test',
         'role' => 'admin',
@@ -86,13 +94,18 @@ it('renders a printable report and restricts report exports to administrators', 
         'role' => 'operator',
     ]);
 
-    $this->actingAs($admin)
-        ->get(route('admin.reports.export', ['opd', 'pdf']))
-        ->assertOk()
-        ->assertSee('Laporan OPD')
-        ->assertSee('Cetak / Simpan PDF')
-        ->assertSee('window.print()', false)
-        ->assertSee('<script nonce=', false);
+    $this->actingAs($admin);
+
+    foreach (array_keys(AdminReportController::REPORTS) as $report) {
+        $this->get(route('admin.reports.export', [$report, 'pdf']))
+            ->assertOk()
+            ->assertSee(AdminReportController::REPORTS[$report]['title'])
+            ->assertSee('Cetak / Simpan PDF')
+            ->assertSee('window.print()', false)
+            ->assertSee('#content{opacity:1!important}', false)
+            ->assertSee('#loader{display:none!important}', false)
+            ->assertSee('<script nonce=', false);
+    }
 
     $this->actingAs($operator)
         ->get(route('admin.reports.export', ['opd', 'csv']))

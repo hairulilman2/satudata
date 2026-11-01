@@ -30,6 +30,10 @@ it('sends an operator to profile completion on the first login', function (): vo
         ->assertSee('name="organization_category"', false)
         ->assertSee('Organisasi')
         ->assertSee('Pemerintahan')
+        ->assertSee('Sekretariat')
+        ->assertSee('Inspektorat')
+        ->assertSee('Unsur Badan')
+        ->assertSee('Unsur Dinas')
         ->assertSee('Kepala Dinas')
         ->assertSee('Website (Opsional)')
         ->assertDontSee('Jenis OPD')
@@ -141,7 +145,32 @@ it('rejects organization categories outside the allowed list', function (): void
         'profile_description' => $operator->profile_description,
         'organization_category' => 'Badan',
     ])->assertSessionHasErrors([
-        'organization_category' => 'Kategori harus Organisasi atau Pemerintahan.',
+        'organization_category' => 'Kategori OPD tidak valid.',
+    ]);
+});
+
+it('saves an OPD category from the category dropdown', function (): void {
+    $organization = Organization::query()->create([
+        'code' => 'OPD-002',
+        'name' => 'Sekretariat Daerah',
+    ]);
+    $operator = User::factory()->create([
+        'role' => 'operator',
+        'organization_id' => $organization->id,
+        'profile_description' => 'Profil OPD',
+        'profile_completed_at' => now(),
+    ]);
+
+    $this->actingAs($operator)->put(route('operator.profile.update'), [
+        'name' => $operator->name,
+        'email' => $operator->email,
+        'profile_description' => $operator->profile_description,
+        'organization_category' => 'Sekretariat',
+    ])->assertRedirect(route('operator.profile.edit'));
+
+    $this->assertDatabaseHas('organizations', [
+        'id' => $organization->id,
+        'organization_category' => 'Sekretariat',
     ]);
 });
 

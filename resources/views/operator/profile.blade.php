@@ -116,6 +116,10 @@ body.dark .profile-heading p,body.dark .profile-section>p{color:#8998b6;}
                 <option value="">Pilih kategori</option>
                 <option value="Organisasi" @selected(old('organization_category', $organization?->organization_category) === 'Organisasi')>Organisasi</option>
                 <option value="Pemerintahan" @selected(old('organization_category', $organization?->organization_category) === 'Pemerintahan')>Pemerintahan</option>
+                <option value="Sekretariat" @selected(old('organization_category', $organization?->organization_category) === 'Sekretariat')>Sekretariat</option>
+                <option value="Inspektorat" @selected(old('organization_category', $organization?->organization_category) === 'Inspektorat')>Inspektorat</option>
+                <option value="Unsur Badan" @selected(old('organization_category', $organization?->organization_category) === 'Unsur Badan')>Unsur Badan</option>
+                <option value="Unsur Dinas" @selected(old('organization_category', $organization?->organization_category) === 'Unsur Dinas')>Unsur Dinas</option>
               </select>
               @error('organization_category')<p class="profile-error">{{ $message }}</p>@enderror
             </div>

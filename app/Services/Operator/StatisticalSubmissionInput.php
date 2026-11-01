@@ -23,6 +23,8 @@ class StatisticalSubmissionInput
         array $tableColumns = [],
         bool $editableRecommendationRows = false,
         bool $recommendationUsesSultengRegions = false,
+        bool $allowTableFileUpload = false,
+        bool $sultengRegionListOnly = false,
     ): array {
         $requiredMetadata = array_values(array_unique($requiredMetadata));
         $rules = [
@@ -48,6 +50,16 @@ class StatisticalSubmissionInput
         if ($isIndicatorTable) {
             if ($tableColumns !== []) {
                 $rules['input_mode'] = ['required', Rule::in(['grid'])];
+                if ($sultengRegionListOnly) {
+                    $rules['custom_values'] = ['required', 'array', 'size:'.count($regions)];
+                    foreach (array_keys($regions) as $rowIndex) {
+                        $rules["custom_values.{$rowIndex}"] = ['required', 'array', 'size:'.count($tableColumns)];
+                    }
+                    $rules['custom_values.*.*'] = ['nullable', 'string', 'max:1000'];
+                    $rules['table_file'] = ['prohibited'];
+
+                    return $rules;
+                }
                 if ($editableRecommendationRows) {
                     $columnIndexes = array_map('strval', array_keys($tableColumns));
                     $regionColumnIndex = collect($tableColumns)->search(
@@ -77,13 +89,15 @@ class StatisticalSubmissionInput
                         $rules['region_mapping'] = ['nullable', 'array'];
                         $rules['region_mapping.*'] = ['nullable', 'string', Rule::in($regions)];
                     }
-                    $rules['table_file'] = [
-                        'nullable',
-                        'file',
-                        'mimes:csv,txt,xlsx',
-                        'extensions:csv,xlsx',
-                        'max:10240',
-                    ];
+                    $rules['table_file'] = $allowTableFileUpload
+                        ? [
+                            'nullable',
+                            'file',
+                            'mimes:csv,txt,xlsx',
+                            'extensions:csv,xlsx',
+                            'max:10240',
+                        ]
+                        : ['prohibited'];
                 } else {
                     $columnIndexes = range(0, count($tableColumns) - 1);
                     $columnKeys = implode(',', $columnIndexes);
@@ -134,12 +148,25 @@ class StatisticalSubmissionInput
         array $tableColumns = [],
         bool $editableRecommendationRows = false,
         bool $recommendationUsesSultengRegions = false,
+        bool $sultengRegionListOnly = false,
     ): array {
         $dataMaster = $task->collectionPeriod->dataMaster;
 
         if ($tableColumns !== []) {
             $rows = [];
             $hasEnteredData = false;
+
+            if ($sultengRegionListOnly) {
+                return [
+                    'input_mode' => 'grid',
+                    'period' => $task->collectionPeriod->name,
+                    'columns' => $tableColumns,
+                    'rows' => array_map(
+                        static fn (string $region): array => [$region],
+                        $regions,
+                    ),
+                ];
+            }
 
             if ($recommendationUsesSultengRegions) {
                 $regionColumnIndex = collect($tableColumns)->search(

@@ -207,9 +207,12 @@ it('shows one fallback visualization for older operator table submissions', func
         ->assertSee('Kota Palu')
         ->assertSee('21.600')
         ->assertDontSee('<h3>Tenaga Kerja</h3>', false)
-        ->assertSee('data-admin-chart-type="bar"', false)
-        ->assertSee('data-admin-chart-type="line"', false)
-        ->assertSee('data-admin-chart-type="donut"', false)
+        ->assertSee('for="admin-review-label-column"', false)
+        ->assertSee('for="admin-review-value-column"', false)
+        ->assertSee('data-review-chart-type="bar"', false)
+        ->assertSee('data-review-chart-type="line"', false)
+        ->assertSee('data-review-chart-type="donut"', false)
+        ->assertSee('Tenaga Kerja')
         ->assertDontSee('<h3>Kode</h3>', false);
 });
 
@@ -565,7 +568,9 @@ it('shows late tasks, submitted results, and a reopen action on the data statist
         ->assertSee('Lihat Data')
         ->assertSee(route('admin.data-statistics.review.show', StatisticalSubmission::query()->firstOrFail()))
         ->assertSee('Terlambat')
-        ->assertSee('Buka keterlambatan')
+        ->assertSee('Tambah Waktu')
+        ->assertSee('admin-statistics-icon-action is-extension', false)
+        ->assertSee('name="extension_hours"', false)
         ->assertSee('name="return_to" value="data-statistics"', false)
         ->assertSee('Menunggu tinjauan');
 
@@ -577,13 +582,14 @@ it('shows late tasks, submitted results, and a reopen action on the data statist
         ->get(route('admin.data-statistics.index', ['status' => 'locked']))
         ->assertOk()
         ->assertSee('Terlambat')
-        ->assertSee('Buka keterlambatan');
+        ->assertSee('Tambah Waktu');
 
     $this->actingAs($submittedContext['admin'])
         ->get(route('admin.collection-periods.index'))
         ->assertOk()
         ->assertSee('Waktu Habis')
-        ->assertSee('Beri Tambahan Waktu');
+        ->assertDontSee('Tambahan Waktu')
+        ->assertDontSee('extension_hours', false);
 
     $this->actingAs($submittedContext['admin'])
         ->post(route('admin.data-statistics.extension', $lateContext['task']), [

@@ -8,10 +8,12 @@ use App\Models\CollectionTask;
 use App\Models\DataMaster;
 use App\Models\StatisticalSubmission;
 use App\Support\ActivityLogger;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -40,11 +42,15 @@ class AdminCollectionPeriodController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $validated = $request->validate([
+        $validator = Validator::make($request->all(), [
             'data_master_id' => ['required', 'integer', Rule::exists('data_masters', 'id')],
-            'starts_on' => ['required', 'date_format:Y-m-d'],
-            'ends_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
+            'starts_on' => ['required', 'date_format:d/m/Y,Y-m-d'],
+            'ends_on' => ['required', 'date_format:d/m/Y,Y-m-d'],
         ]);
+        $this->validateDateOrder($validator, $request);
+        $validated = $validator->validate();
+        $validated['starts_on'] = $this->normalizeDateInput($validated['starts_on']);
+        $validated['ends_on'] = $this->normalizeDateInput($validated['ends_on']);
 
         DB::transaction(function () use ($validated, $request): void {
             $dataMaster = DataMaster::query()
@@ -80,5 +86,94 @@ class AdminCollectionPeriodController extends Controller
 
         return to_route('admin.collection-periods.index')
             ->with('status', 'Periode dibuka dan satu lembar tugas diterbitkan kepada OPD.');
+    }
+
+    public function update(Request $request, CollectionPeriod $period): RedirectResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'name' => ['required', 'string', 'max:255'],
+            'starts_on' => ['required', 'date_format:d/m/Y,Y-m-d'],
+            'ends_on' => ['required', 'date_format:d/m/Y,Y-m-d'],
+        ]);
+        $this->validateDateOrder($validator, $request);
+
+        if ($validator->fails()) {
+            return back()
+                ->withErrors($validator)
+                ->withInput()
+                ->with('editing_period_id', $period->id);
+        }
+
+        $validated = $validator->validated();
+        $validated['starts_on'] = $this->normalizeDateInput($validated['starts_on']);
+        $validated['ends_on'] = $this->normalizeDateInput($validated['ends_on']);
+
+        DB::transaction(function () use ($period, $validated, $request): void {
+            $period->update($validated);
+
+            ActivityLogger::record(
+                $request->user(),
+                'Memperbarui Periode Pengumpulan',
+                "Periode {$period->name} diperbarui.",
+                $period->dataMaster->organization_id,
+            );
+        });
+
+        return to_route('admin.collection-periods.index')
+            ->with('status', 'Periode pengumpulan berhasil diperbarui.');
+    }
+
+    public function destroy(Request $request, CollectionPeriod $period): RedirectResponse
+    {
+        $deleted = DB::transaction(function () use ($period, $request): bool {
+            $period = CollectionPeriod::query()
+                ->lockForUpdate()
+                ->findOrFail($period->id);
+
+            if ($period->tasks()->whereHas('submission')->exists()) {
+                return false;
+            }
+
+            ActivityLogger::record(
+                $request->user(),
+                'Menghapus Periode Pengumpulan',
+                "Periode {$period->name} dihapus.",
+                $period->dataMaster->organization_id,
+            );
+            $period->delete();
+
+            return true;
+        });
+
+        if (! $deleted) {
+            return to_route('admin.collection-periods.index')
+                ->with('error', 'Periode tidak dapat dihapus karena sudah memiliki kiriman data.');
+        }
+
+        return to_route('admin.collection-periods.index')
+            ->with('status', 'Periode pengumpulan berhasil dihapus.');
+    }
+
+    private function validateDateOrder(\Illuminate\Validation\Validator $validator, Request $request): void
+    {
+        $validator->after(function (\Illuminate\Validation\Validator $validator) use ($request): void {
+            if ($validator->errors()->has('starts_on') || $validator->errors()->has('ends_on')) {
+                return;
+            }
+
+            $startsOn = $this->normalizeDateInput((string) $request->input('starts_on'));
+            $endsOn = $this->normalizeDateInput((string) $request->input('ends_on'));
+
+            if ($endsOn < $startsOn) {
+                $validator->errors()->add('ends_on', 'Batas akhir harus sama dengan atau setelah tanggal mulai.');
+            }
+        });
+    }
+
+    private function normalizeDateInput(string $date): string
+    {
+        return str_contains($date, '/')
+            ? CarbonImmutable::createFromFormat('!d/m/Y', $date)->format('Y-m-d')
+            : $date;
     }
 }

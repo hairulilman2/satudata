@@ -22,12 +22,18 @@ class OperatorStatisticalSubmissionDetailController extends OperatorDataStatisti
         $dataMaster = $collectionTask->collectionPeriod->dataMaster;
         $regions = $this->regionsFor($collectionTask);
         $tableColumns = $dataMaster->table_columns ?? [];
-        $editableRecommendationRows = $dataMaster->recommendation_request_id !== null && $tableColumns !== [];
+        $editableRecommendationRows = $tableColumns !== [];
         $regionColumnIndex = collect($tableColumns)->search(
             fn (string $column): bool => in_array(mb_strtolower(trim($column)), ['daerah', 'wilayah'], true),
         );
-        $sultengRegionTable = $regionColumnIndex !== false && $dataMaster->default_region === 'Sulawesi Tengah';
-        $recommendationUsesSultengRegions = $editableRecommendationRows && $sultengRegionTable;
+        $sultengRegionListOnly = $dataMaster->default_region === 'Sulawesi Tengah'
+            && count($tableColumns) === 1
+            && $regionColumnIndex === 0;
+        $editableRecommendationRows = $editableRecommendationRows && ! $sultengRegionListOnly;
+        $canImportTableFile = $editableRecommendationRows;
+        $recommendationUsesSultengRegions = $editableRecommendationRows
+            && $regionColumnIndex !== false
+            && $dataMaster->default_region === 'Sulawesi Tengah';
         $currentYear = (int) $collectionTask->collectionPeriod->starts_on->format('Y');
         $historicalYears = [$currentYear - 2, $currentYear - 1];
         $historicalValues = array_fill_keys($historicalYears, array_fill_keys($regions, null));
@@ -108,7 +114,9 @@ class OperatorStatisticalSubmissionDetailController extends OperatorDataStatisti
             'regions' => $regions,
             'tableColumns' => $tableColumns,
             'editableRecommendationRows' => $editableRecommendationRows,
+            'canImportTableFile' => $canImportTableFile,
             'recommendationUsesSultengRegions' => $recommendationUsesSultengRegions,
+            'sultengRegionListOnly' => $sultengRegionListOnly,
             'recommendationRegionColumnIndex' => $regionColumnIndex === false ? null : $regionColumnIndex,
             'currentYear' => $currentYear,
             'historicalYears' => $historicalYears,

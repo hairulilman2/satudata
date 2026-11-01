@@ -3,9 +3,10 @@
 $logo = $logo ?? 'image/logo-sulteng.png';
 $logo2 = $logo2 ?? 'image/logo-kominfo.png';
 $text = $text ?? 'SATUDATA SULTENG';
+$deferLoader = $deferLoader ?? false;
 ?>
 
-<div id="loader">
+<div id="loader" class="{{ $deferLoader ? 'hide' : '' }}">
     <div class="logo-group">
         <img class="logo" src="{{ asset($logo) }}" alt="Logo {{ $text }}">
         @if ($logo2)
@@ -120,6 +121,14 @@ $text = $text ?? 'SATUDATA SULTENG';
             content?.classList.add('show');
         }
 
-        setTimeout(hideLoader, 1200);
+        if (@json($deferLoader)) {
+            hideLoader();
+            window.showPageLoader = function () {
+                document.getElementById('loader').classList.remove('hide');
+                document.getElementById('content')?.classList.remove('show');
+            };
+        } else {
+            setTimeout(hideLoader, 1200);
+        }
     })();
 </script>

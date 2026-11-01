@@ -88,6 +88,12 @@ Route::middleware(['auth', 'portal.access'])->group(function (): void {
             ->name('admin.data-masters.index');
         Route::post('/admin/data-induk', [AdminDataMasterController::class, 'store'])
             ->name('admin.data-masters.store');
+        Route::patch('/admin/data-induk/{dataMaster}', [AdminDataMasterController::class, 'update'])
+            ->whereNumber('dataMaster')
+            ->name('admin.data-masters.update');
+        Route::delete('/admin/data-induk/{dataMaster}', [AdminDataMasterController::class, 'destroy'])
+            ->whereNumber('dataMaster')
+            ->name('admin.data-masters.destroy');
         Route::patch('/admin/data-induk/{dataMaster}/opd-ditugaskan', [AdminDataMasterController::class, 'updateAssignments'])
             ->whereNumber('dataMaster')
             ->name('admin.data-masters.assignments');
@@ -95,6 +101,12 @@ Route::middleware(['auth', 'portal.access'])->group(function (): void {
             ->name('admin.collection-periods.index');
         Route::post('/admin/periode-pengumpulan', [AdminCollectionPeriodController::class, 'store'])
             ->name('admin.collection-periods.store');
+        Route::patch('/admin/periode-pengumpulan/{period}', [AdminCollectionPeriodController::class, 'update'])
+            ->whereNumber('period')
+            ->name('admin.collection-periods.update');
+        Route::delete('/admin/periode-pengumpulan/{period}', [AdminCollectionPeriodController::class, 'destroy'])
+            ->whereNumber('period')
+            ->name('admin.collection-periods.destroy');
         Route::get('/admin/data-statistik', [AdminDataStatisticsController::class, 'index'])
             ->name('admin.data-statistics.index');
         Route::get('/admin/data-statistik/{submission}/unduh', [AdminStatisticalSubmissionController::class, 'download'])

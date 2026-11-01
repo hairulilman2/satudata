@@ -863,11 +863,6 @@ body.dark .site-footer{background:linear-gradient(135deg,#08132e 0%,#102750 100%
           </div>
           <p class="card-desc">{{ $indicator['description'] ?: $indicator['organization'].' · '.$indicator['period'] }}</p>
           <div class="card-tags">
-            @if ($indicator['code'])
-              <span class="card-tag"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 2.5A1.5 1.5 0 0 1 4.5 1h5.2L14 5.3v8.2a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 3 13.5v-11ZM9 2.5V6h3.5"/></svg>Kode: {{ $indicator['code'] }}</span>
-            @else
-              <span class="card-tag"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 2h12v12H2zM4 4v8h8V4z"/></svg>Indikator</span>
-            @endif
             <span class="card-tag"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 1h10v14H3zM5 4h6v1H5zm0 3h6v1H5zm0 3h4v1H5z"/></svg>Data {{ $indicator['year'] }}</span>
             @if ($indicator['category'])
               <span class="card-tag"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 2h5v5H2zm7 0h5v5H9zM2 9h5v5H2zm7 0h5v5H9z"/></svg>{{ $indicator['category'] }}</span>

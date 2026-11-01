@@ -13,6 +13,12 @@
 .induk-search{width:235px;height:38px;padding:0 12px;border:1px solid #dfe7ef;border-radius:7px;font:inherit;font-size:12px;}
 .induk-button{height:38px;padding:0 15px;border:0;border-radius:7px;background:#1268ee;color:#fff;font:inherit;font-size:12px;font-weight:600;cursor:pointer;}
 .induk-button:hover{background:#0758d7;}
+.induk-actions-cell{white-space:nowrap;}
+.induk-row-actions{display:flex;align-items:center;gap:6px;}
+.induk-row-action{height:29px;padding:0 9px;border:1px solid #dfe7ef;border-radius:6px;background:#fff;color:#2459a6;font:inherit;font-size:10px;font-weight:600;cursor:pointer;}
+.induk-row-action:hover{background:#eff6ff;}
+.induk-row-action.is-delete{border-color:#f1d7d7;color:#b42318;}
+.induk-row-action.is-delete:hover{background:#fff1f0;}
 .induk-table-wrap{overflow-x:auto;border-top:1px solid #e3eaf2;}
 .induk-table{width:100%;border-collapse:collapse;}
 .induk-table th{padding:13px 15px;background:#eff4fa;color:#536072;font-size:11px;text-align:left;white-space:nowrap;}
@@ -29,8 +35,11 @@
 .induk-fields{display:grid;grid-template-columns:1fr 1fr;gap:9px 12px;}
 .induk-field{display:grid;align-content:start;gap:5px;min-width:0;}
 .induk-field[hidden]{display:none;}
+#induk-code-field,#induk-name-field,#induk-access-field,#induk-category-field{grid-column:1;}
+#induk-organization-field,#induk-type-field,#induk-region-field{grid-column:2;}
 .induk-field label,.induk-field legend{color:#344256;font-size:11px;font-weight:600;}
 .induk-field input,.induk-field select{width:100%;height:32px;padding:0 10px;border:1px solid #dfe7ef;border-radius:7px;background:#f3f4f6;color:#475569;font:inherit;font-size:11px;}
+.induk-field textarea{width:100%;min-height:64px;padding:8px 10px;border:1px solid #dfe7ef;border-radius:7px;background:#f3f4f6;color:#475569;font:inherit;font-size:11px;resize:vertical;}
 .induk-field select[multiple]{height:96px;padding:7px;}
 .induk-field input::placeholder{color:#9aa5b1;}
 .induk-field [role=alert]{color:#c53030;font-size:10px;}
@@ -54,7 +63,7 @@
 .induk-metadata-list{display:flex;flex-wrap:wrap;gap:6px;}
 .induk-metadata-tag{display:inline-flex;align-items:center;justify-content:center;padding:4px 8px;border-radius:999px;background:#edf3ff;color:#2856b2;font-size:10px;font-weight:600;line-height:1.3;white-space:nowrap;}
 @media(max-width:760px){.induk-page{width:calc(100% - 24px);margin:18px auto;}.induk-toolbar{align-items:stretch;flex-direction:column;padding:18px;}.induk-actions{width:100%;}.induk-search{flex:1;width:100%;}.induk-table{min-width:700px;}.induk-assigned-list{max-width:none;}}
-@media(max-width:480px){.induk-fields{grid-template-columns:1fr;}}
+@media(max-width:480px){.induk-fields{grid-template-columns:1fr;}#induk-code-field,#induk-name-field,#induk-access-field,#induk-type-field,#induk-category-field,#induk-organization-field,#induk-region-field{grid-column:1;}}
 </style>
 @endsection
 
@@ -81,6 +90,9 @@
       @if (session('status'))
         <p class="induk-description" role="status">{{ session('status') }}</p>
       @endif
+      @if (session('error'))
+        <p class="induk-description" role="alert">{{ session('error') }}</p>
+      @endif
       @if ($errors->getBag('assignments')->any())
         <p class="induk-description" role="alert">{{ $errors->getBag('assignments')->first() }}</p>
       @endif
@@ -98,6 +110,7 @@
               <th scope="col">Hak Akses</th>
               <th scope="col">OPD yang Ditugaskan</th>
               <th scope="col">Metadata Wajib</th>
+              <th scope="col">Aksi</th>
             </tr>
           </thead>
           <tbody>
@@ -154,10 +167,36 @@
                     —
                   @endif
                 </td>
+                <td class="induk-actions-cell">
+                  <div class="induk-row-actions">
+                    <button
+                      class="induk-row-action"
+                      type="button"
+                      data-edit-data-master
+                      data-update-url="{{ route('admin.data-masters.update', $dataMaster) }}"
+                      data-id="{{ $dataMaster->id }}"
+                      data-code="{{ $dataMaster->code }}"
+                      data-name="{{ $dataMaster->name }}"
+                      data-category-id="{{ $dataMaster->category_id }}"
+                      data-organization-id="{{ $dataMaster->organization_id }}"
+                      data-access-level="{{ $dataMaster->access_level }}"
+                      data-type="{{ $dataMaster->type }}"
+                      data-default-region="{{ $dataMaster->default_region }}"
+                      data-required-metadata="{{ implode(',', $dataMaster->required_metadata ?? []) }}"
+                      data-assigned-organization-ids="{{ $dataMaster->assignedOrganizations->pluck('id')->implode(',') }}"
+                      data-table-columns="{{ implode(', ', $dataMaster->table_columns ?? []) }}"
+                    >Edit</button>
+                    <form method="POST" action="{{ route('admin.data-masters.destroy', $dataMaster) }}" data-delete-data-master>
+                      @csrf
+                      @method('DELETE')
+                      <button class="induk-row-action is-delete" type="submit">Hapus</button>
+                    </form>
+                  </div>
+                </td>
               </tr>
             @empty
               <tr>
-                <td class="induk-empty" colspan="9">Belum ada data induk.</td>
+                <td class="induk-empty" colspan="10">Belum ada data induk.</td>
               </tr>
             @endforelse
           </tbody>
@@ -173,7 +212,7 @@
     <h2 id="induk-modal-title">Tambah Data Induk</h2>
     <button class="induk-modal-close" type="button" aria-label="Tutup" data-close-modal>&times;</button>
   </div>
-  <form class="induk-form" method="POST" action="{{ route('admin.data-masters.store') }}" data-code-lookup-url="{{ route('admin.data-masters.lookup') }}">
+  <form class="induk-form" method="POST" action="{{ route('admin.data-masters.store') }}" enctype="multipart/form-data" data-code-lookup-url="{{ route('admin.data-masters.lookup') }}">
     @csrf
     @php
       $oldMetadata = old('required_metadata', []);
@@ -184,7 +223,7 @@
     <section class="induk-section">
       <h3>Informasi Dasar</h3>
       <div class="induk-fields">
-        <div class="induk-field">
+        <div class="induk-field" id="induk-code-field">
           <label for="induk-code">Kode Data</label>
           <input id="induk-code" name="code" type="text" value="{{ old('code') }}" placeholder="Contoh: 3.01.02">
           @error('code') <span role="alert">{{ $message }}</span> @enderror
@@ -192,12 +231,12 @@
         <p class="induk-code-lookup" id="induk-code-lookup" role="status" hidden>
           <span id="induk-code-lookup-text"></span>
         </p>
-        <div class="induk-field">
+        <div class="induk-field" id="induk-name-field">
           <label for="induk-name">Nama data <span aria-hidden="true">*</span></label>
           <input id="induk-name" name="name" type="text" value="{{ old('name') }}" placeholder="Masukkan nama data" required>
           @error('name') <span role="alert">{{ $message }}</span> @enderror
         </div>
-        <div class="induk-field">
+        <div class="induk-field" id="induk-organization-field">
           <label for="induk-organization">OPD Penanggung Jawab</label>
           <select id="induk-organization" name="organization_id" required>
             <option value="">Pilih OPD</option>
@@ -207,7 +246,7 @@
           </select>
           @error('organization_id') <span role="alert">{{ $message }}</span> @enderror
         </div>
-        <div class="induk-field">
+        <div class="induk-field" id="induk-access-field">
           <label for="induk-access">Hak Akses</label>
           <select id="induk-access" name="access_level" required>
             <option value="">Pilih hak akses</option>
@@ -217,7 +256,7 @@
           </select>
           @error('access_level') <span role="alert">{{ $message }}</span> @enderror
         </div>
-        <div class="induk-field">
+        <div class="induk-field" id="induk-type-field">
           <label for="induk-type">Jenis</label>
           <select id="induk-type" name="type" required>
             <option value="">Pilih jenis</option>
@@ -226,7 +265,7 @@
           </select>
           @error('type') <span role="alert">{{ $message }}</span> @enderror
         </div>
-        <div class="induk-field">
+        <div class="induk-field" id="induk-category-field">
           <label for="induk-category">Kategori</label>
           <select id="induk-category" name="category_id" required>
             <option value="">Pilih kategori</option>
@@ -235,6 +274,17 @@
             @endforeach
           </select>
           @error('category_id') <span role="alert">{{ $message }}</span> @enderror
+        </div>
+        <div class="induk-field" id="induk-region-field">
+          <label for="induk-region">Wilayah asal untuk peta</label>
+          <select id="induk-region" name="default_region">
+            <option value="">Semua kabupaten/kota</option>
+            @foreach ($defaultRegions as $region)
+              <option value="{{ $region }}" @selected(old('default_region') === $region)>{{ $region }}</option>
+            @endforeach
+          </select>
+          @error('default_region') <span role="alert">{{ $message }}</span> @enderror
+          <p class="induk-note">Pilih kabupaten/kota asal dataset untuk peta. Jika dibiarkan, tabel pengisian menampilkan seluruh kabupaten/kota di Sulawesi Tengah.</p>
         </div>
         <p class="induk-note" style="grid-column:1/-1">Publik dapat dilihat semua orang. Bagi Pakai hanya dapat dilihat Admin dan seluruh OPD. Dikecualikan hanya dapat dilihat Admin Satu Data dan OPD yang ditugaskan.</p>
         <div class="induk-field" id="induk-assigned-field" style="grid-column:1/-1" hidden>
@@ -261,24 +311,21 @@
             @error('required_metadata') <span role="alert">{{ $message }}</span> @enderror
           </div>
         </fieldset>
-        <div class="induk-field">
-          <label for="induk-region">Baris Wilayah Default</label>
-          <select id="induk-region" name="default_region">
-            <option value="">Pilih kabupaten/kota</option>
-            @foreach ($defaultRegions as $region)
-              <option value="{{ $region }}" @selected(old('default_region') === $region)>{{ $region }}</option>
-            @endforeach
-          </select>
-          @error('default_region') <span role="alert">{{ $message }}</span> @enderror
-          <label for="induk-format">Format kolom (tabel indikator)</label>
-          <select id="induk-format" name="column_format">
-            <option value="">Pilih format kolom</option>
-            <option value="year" @selected(old('column_format') === 'year')>Tahun</option>
-            <option value="month" @selected(old('column_format') === 'month')>Bulan</option>
-            <option value="quarter" @selected(old('column_format') === 'quarter')>Triwulan</option>
-            <option value="semester" @selected(old('column_format') === 'semester')>Semester</option>
-          </select>
-          @error('column_format') <span role="alert">{{ $message }}</span> @enderror
+        <p class="induk-note" id="induk-attachment-note" style="grid-column:1/-1" hidden>
+          Jika tanpa template tabel, OPD mengirim file lampiran sendiri: CSV, Excel, atau PDF (maksimal 10 MB).
+        </p>
+        <div class="induk-field" id="induk-columns-field" style="grid-column:1/-1" hidden>
+          <label for="induk-columns">Susunan kolom (pemisah koma)</label>
+          <textarea id="induk-columns" name="table_columns" maxlength="2000" placeholder="Contoh: Tahun, Daerah, Jumlah">{{ old('table_columns') }}</textarea>
+          @error('table_columns') <span role="alert">{{ $message }}</span> @enderror
+          <p class="induk-note">Masukkan judul kolom yang akan diisi OPD. Maksimal 20 kolom dan setiap judul maksimal 80 karakter.</p>
+        </div>
+        <p class="induk-note" id="induk-sulteng-columns-note" style="grid-column:1/-1" hidden>Untuk wilayah Sulawesi Tengah, tabel otomatis berisi satu kolom Daerah dengan nama seluruh kabupaten/kota.</p>
+        <div class="induk-field" id="induk-attachment-file-field" style="grid-column:1/-1" hidden>
+          <label for="induk-table-file">Unggah file template tabel (Excel/CSV)</label>
+          <input id="induk-table-file" name="table_file" type="file" accept=".xlsx,.csv" disabled>
+          @error('table_file') <span role="alert">{{ $message }}</span> @enderror
+          <p class="induk-note">Judul kolom pada baris pertama file akan menjadi susunan tabel yang diisi OPD. Jika file diunggah, jenis data otomatis menjadi Tabel Indikator. Maksimal 20 kolom, ukuran file maksimal 10 MB.</p>
         </div>
       </div>
     </section>
@@ -297,6 +344,11 @@
 <script nonce="{{ $cspNonce }}">
   const indukModal = document.getElementById('induk-modal');
   const indukForm = indukModal.querySelector('form');
+  const indukModalTitle = document.getElementById('induk-modal-title');
+  const indukFormMethod = document.createElement('input');
+  indukFormMethod.type = 'hidden';
+  indukFormMethod.name = '_method';
+  indukForm.append(indukFormMethod);
   const codeInput = document.getElementById('induk-code');
   const nameInput = document.getElementById('induk-name');
   const organizationInput = document.getElementById('induk-organization');
@@ -324,6 +376,52 @@
     codeLookupMessage.className = 'induk-code-lookup';
   };
 
+  const setEditMode = (button) => {
+    indukForm.dataset.mode = 'edit';
+    indukForm.action = button.dataset.updateUrl;
+    indukFormMethod.value = 'PATCH';
+    indukModalTitle.textContent = 'Edit Data Induk';
+    submitButton.textContent = 'Simpan Perubahan';
+    codeInput.value = button.dataset.code || '';
+    nameInput.value = button.dataset.name;
+    organizationInput.value = button.dataset.organizationId;
+    categoryInput.value = button.dataset.categoryId || '';
+    document.getElementById('induk-access').value = button.dataset.accessLevel;
+    typeSelect.value = button.dataset.type;
+    regionSelect.value = button.dataset.defaultRegion || '';
+    columnsInput.value = button.dataset.tableColumns || '';
+    attachmentFile.value = '';
+    manualValues.name = nameInput.value;
+    manualValues.organization = organizationInput.value;
+    manualValues.category = categoryInput.value;
+    const requiredMetadata = (button.dataset.requiredMetadata || '').split(',').filter(Boolean);
+    indukForm.querySelectorAll('input[name="required_metadata[]"]').forEach((checkbox) => {
+      checkbox.checked = requiredMetadata.includes(checkbox.value);
+    });
+    const assignedOrganizationIds = (button.dataset.assignedOrganizationIds || '').split(',');
+    Array.from(assignedOrganizations.options).forEach((option) => {
+      option.selected = assignedOrganizationIds.includes(option.value);
+    });
+    resetLookupFields();
+    updateAssignedOrganizationsVisibility();
+    updateColumnsVisibility();
+  };
+
+  const setCreateMode = () => {
+    indukForm.reset();
+    indukForm.action = "{{ route('admin.data-masters.store') }}";
+    indukForm.dataset.mode = 'create';
+    indukFormMethod.value = '';
+    indukModalTitle.textContent = 'Tambah Data Induk';
+    submitButton.textContent = 'Simpan Data Induk';
+    manualValues.name = nameInput.value;
+    manualValues.organization = organizationInput.value;
+    manualValues.category = categoryInput.value;
+    resetLookupFields();
+    updateAssignedOrganizationsVisibility();
+    updateColumnsVisibility();
+  };
+
   const showLookupMessage = (message, state) => {
     codeLookupText.textContent = message;
     codeLookupMessage.className = `induk-code-lookup is-${state}`;
@@ -344,6 +442,8 @@
   });
 
   codeInput.addEventListener('input', () => {
+    if (indukForm.dataset.mode === 'edit') return;
+
     clearTimeout(lookupTimeout);
     const sequence = ++lookupSequence;
     const code = codeInput.value.trim();
@@ -392,9 +492,48 @@
     assignedOrganizations.required = isExcluded;
   };
 
-  document.getElementById('add-induk').addEventListener('click', () => indukModal.showModal());
+  const typeSelect = document.getElementById('induk-type');
+  const regionSelect = document.getElementById('induk-region');
+  const attachmentNote = document.getElementById('induk-attachment-note');
+  const columnsField = document.getElementById('induk-columns-field');
+  const columnsInput = document.getElementById('induk-columns');
+  const sultengColumnsNote = document.getElementById('induk-sulteng-columns-note');
+  const attachmentFileField = document.getElementById('induk-attachment-file-field');
+  const attachmentFile = document.getElementById('induk-table-file');
+  const updateColumnsVisibility = () => {
+    const isIndicatorTable = typeSelect.value === 'indicator_table';
+    const isAttachment = typeSelect.value === 'attachment';
+    const isSultengTable = isIndicatorTable && regionSelect.value === 'Sulawesi Tengah';
+    columnsField.hidden = !isIndicatorTable || isSultengTable;
+    columnsInput.disabled = !isIndicatorTable || isSultengTable;
+    sultengColumnsNote.hidden = !isSultengTable;
+    attachmentFileField.hidden = !isAttachment;
+    attachmentFile.disabled = !isAttachment;
+    attachmentNote.hidden = !isAttachment;
+  };
+
+  document.getElementById('add-induk').addEventListener('click', () => {
+    setCreateMode();
+    indukModal.showModal();
+  });
+  document.querySelectorAll('[data-edit-data-master]').forEach((button) => {
+    button.addEventListener('click', () => {
+      setEditMode(button);
+      indukModal.showModal();
+    });
+  });
+  document.querySelectorAll('[data-delete-data-master]').forEach((form) => {
+    form.addEventListener('submit', (event) => {
+      if (!window.confirm('Hapus data induk ini? Data yang sudah memiliki periode pengumpulan tidak dapat dihapus.')) {
+        event.preventDefault();
+      }
+    });
+  });
   accessLevel.addEventListener('change', updateAssignedOrganizationsVisibility);
   updateAssignedOrganizationsVisibility();
+  typeSelect.addEventListener('change', updateColumnsVisibility);
+  regionSelect.addEventListener('change', updateColumnsVisibility);
+  updateColumnsVisibility();
   document.querySelectorAll('[data-close-modal]').forEach((button) => {
     button.addEventListener('click', () => indukModal.close());
   });
@@ -402,7 +541,35 @@
     if (event.target === indukModal) indukModal.close();
   });
   @if ($errors->any())
-    indukModal.showModal();
+    @if (session('editing_data_master_id'))
+      const editingDataMasterButton = document.querySelector('[data-id="{{ session('editing_data_master_id') }}"]');
+      if (editingDataMasterButton) {
+        setEditMode(editingDataMasterButton);
+        const oldValues = @json(old());
+        ['code', 'name', 'organization_id', 'category_id', 'access_level', 'type', 'default_region', 'table_columns']
+          .forEach((name) => {
+            if (Object.prototype.hasOwnProperty.call(oldValues, name)) {
+              indukForm.elements.namedItem(name).value = oldValues[name];
+            }
+          });
+        const oldRequiredMetadata = @json(old('required_metadata', []));
+        indukForm.querySelectorAll('input[name="required_metadata[]"]').forEach((checkbox) => {
+          checkbox.checked = oldRequiredMetadata.includes(checkbox.value);
+        });
+        const oldAssignedOrganizationIds = @json(old('assigned_organization_ids', [])).map(String);
+        Array.from(assignedOrganizations.options).forEach((option) => {
+          option.selected = oldAssignedOrganizationIds.includes(option.value);
+        });
+        manualValues.name = nameInput.value;
+        manualValues.organization = organizationInput.value;
+        manualValues.category = categoryInput.value;
+        updateAssignedOrganizationsVisibility();
+        updateColumnsVisibility();
+        indukModal.showModal();
+      }
+    @else
+      indukModal.showModal();
+    @endif
   @endif
 </script>
 @endsection

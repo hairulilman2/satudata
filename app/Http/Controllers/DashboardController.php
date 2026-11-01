@@ -33,9 +33,7 @@ class DashboardController extends Controller
         }
 
         foreach ($indicators as $indicator) {
-            $regions = collect($indicator['regions'] ?? [])
-                ->pluck('name')
-                ->filter(fn (mixed $name): bool => is_string($name))
+            $regions = collect($indicator['map_regions'] ?? [])
                 ->map($normalizeRegionName)
                 ->unique();
 

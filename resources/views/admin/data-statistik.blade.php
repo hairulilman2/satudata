@@ -38,7 +38,11 @@
 .admin-statistics-actions{display:flex;align-items:center;gap:7px;white-space:nowrap;}
 .admin-statistics-icon-action{display:grid;width:29px;height:29px;place-items:center;border:0;border-radius:6px;background:transparent;color:#2864e8;text-decoration:none;cursor:pointer;}
 .admin-statistics-icon-action.is-view-data{display:flex;width:auto;padding:0 8px;gap:6px;font-size:10px;font-weight:600;white-space:nowrap;}
+.admin-statistics-icon-action.is-extension{display:flex;width:auto;padding:0 8px;gap:6px;background:#fff0f0;color:#b42318;font-size:10px;font-weight:600;white-space:nowrap;}
 .admin-statistics-icon-action:hover,.admin-statistics-icon-action:focus-visible{background:#eff4ff;outline:none;}
+.admin-statistics-icon-action.is-extension:hover,.admin-statistics-icon-action.is-extension:focus-visible{background:#ffe2e2;}
+.admin-statistics-more summary{list-style:none;}
+.admin-statistics-more summary::-webkit-details-marker{display:none;}
 .admin-statistics-icon-action svg{width:16px;height:16px;}
 .admin-statistics-more{position:relative;}
 .admin-statistics-more[open]{z-index:10;}
@@ -143,7 +147,24 @@
                       </a>
                     @endif
 
-                    @if ($submission || $canExtend)
+                    @if ($canExtend)
+                      <details class="admin-statistics-more">
+                        <summary class="admin-statistics-icon-action is-extension" title="Tambah waktu untuk {{ $dataMaster->name }}" aria-label="Tambah waktu untuk {{ $dataMaster->name }}">Tambah Waktu</summary>
+                        <div class="admin-statistics-popover">
+                          <form class="admin-statistics-extension" method="POST" action="{{ route('admin.data-statistics.extension', $task) }}">
+                            @csrf
+                            <input type="hidden" name="return_to" value="data-statistics">
+                            <label for="extension-hours-{{ $task->id }}">Tambahan waktu (jam)</label>
+                            <input id="extension-hours-{{ $task->id }}" type="number" name="extension_hours" min="1" max="720" value="{{ old('extension_hours', $defaultRevisionHours) }}" required>
+                            <label for="extension-note-{{ $task->id }}">Catatan (opsional)</label>
+                            <textarea id="extension-note-{{ $task->id }}" name="extension_note" maxlength="2000" placeholder="Alasan memberi tambahan waktu">{{ old('extension_note') }}</textarea>
+                            <button type="submit">Beri Tambahan Waktu</button>
+                          </form>
+                        </div>
+                      </details>
+                    @endif
+
+                    @if ($submission)
                       <details class="admin-statistics-more">
                         <summary class="admin-statistics-icon-action" title="Aksi lainnya" aria-label="Aksi lainnya untuk {{ $dataMaster->name }}">&#8942;</summary>
                         <div class="admin-statistics-popover admin-statistics-options">
@@ -158,20 +179,9 @@
                             <a class="admin-statistics-action-link" href="{{ route('admin.data-statistics.excel', $submission) }}">Unduh Excel (CSV)</a>
                             <a class="admin-statistics-action-link" href="{{ route('admin.data-statistics.pdf', $submission) }}" target="_blank" rel="noopener">Unduh PDF</a>
                           @endif
-                          @if ($canExtend)
-                            <form class="admin-statistics-extension" method="POST" action="{{ route('admin.data-statistics.extension', $task) }}">
-                              @csrf
-                              <input type="hidden" name="return_to" value="data-statistics">
-                              <label for="extension-hours-{{ $task->id }}">Buka keterlambatan · Tambahan waktu (jam)</label>
-                              <input id="extension-hours-{{ $task->id }}" type="number" name="extension_hours" min="1" max="720" value="{{ old('extension_hours', $defaultRevisionHours) }}" required>
-                              <label for="extension-note-{{ $task->id }}">Catatan (opsional)</label>
-                              <textarea id="extension-note-{{ $task->id }}" name="extension_note" maxlength="2000" placeholder="Alasan memberi tambahan waktu">{{ old('extension_note') }}</textarea>
-                              <button type="submit">Buka keterlambatan</button>
-                            </form>
-                          @endif
                         </div>
                       </details>
-                    @elseif (!$submission)
+                    @elseif (!$canExtend)
                       <span class="admin-statistics-no-action" aria-label="Belum ada hasil kiriman">—</span>
                     @endif
                   </div>

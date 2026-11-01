@@ -163,3 +163,142 @@ it('plots published datasets by month and counts public dataset detail views', f
 
     expect(Visitor::query()->count())->toBe(1);
 });
+
+it('uses the data master origin region to count its dataset on the landing map', function (): void {
+    $organization = Organization::query()->create([
+        'code' => 'MAP-ORIGIN',
+        'name' => 'Dinas Data',
+    ]);
+    $dataMaster = DataMaster::query()->create([
+        'name' => 'Data Asal Poso',
+        'organization_id' => $organization->getKey(),
+        'type' => 'indicator_table',
+        'access_level' => 'public',
+        'required_metadata' => [],
+        'default_region' => 'Kabupaten Poso',
+    ]);
+    $period = CollectionPeriod::query()->create([
+        'data_master_id' => $dataMaster->getKey(),
+        'name' => 'Periode '.now()->year,
+        'starts_on' => now()->startOfYear()->toDateString(),
+        'ends_on' => now()->endOfYear()->toDateString(),
+        'status' => 'closed',
+    ]);
+    $task = $period->tasks()->create([
+        'organization_id' => $organization->getKey(),
+        'status' => 'submitted',
+        'issued_at' => now(),
+    ]);
+    StatisticalSubmission::query()->create([
+        'collection_task_id' => $task->getKey(),
+        'status' => StatisticalSubmission::STATUS_APPROVED,
+        'table_data' => [
+            'columns' => ['Tahun', 'Jumlah'],
+            'rows' => [[now()->year, 12]],
+        ],
+        'metadata' => [],
+        'submitted_at' => now(),
+        'published_at' => now(),
+    ]);
+
+    $this->get(route('dashboard'))
+        ->assertOk()
+        ->assertViewHas('datasetCountsByRegion', fn (array $counts): bool => $counts['poso'] === 1
+            && $counts['banggai'] === 0);
+});
+
+it('counts submitted Sulteng table regions when the province is selected as origin', function (): void {
+    $organization = Organization::query()->create([
+        'code' => 'MAP-TABLE',
+        'name' => 'Dinas Data',
+    ]);
+    $dataMaster = DataMaster::query()->create([
+        'name' => 'Data Seluruh Wilayah',
+        'organization_id' => $organization->getKey(),
+        'type' => 'indicator_table',
+        'access_level' => 'public',
+        'required_metadata' => [],
+        'default_region' => 'Sulawesi Tengah',
+    ]);
+    $period = CollectionPeriod::query()->create([
+        'data_master_id' => $dataMaster->getKey(),
+        'name' => 'Periode '.now()->year,
+        'starts_on' => now()->startOfYear()->toDateString(),
+        'ends_on' => now()->endOfYear()->toDateString(),
+        'status' => 'closed',
+    ]);
+    $task = $period->tasks()->create([
+        'organization_id' => $organization->getKey(),
+        'status' => 'submitted',
+        'issued_at' => now(),
+    ]);
+    StatisticalSubmission::query()->create([
+        'collection_task_id' => $task->getKey(),
+        'status' => StatisticalSubmission::STATUS_APPROVED,
+        'table_data' => [
+            'columns' => ['Daerah', 'Jumlah'],
+            'rows' => [
+                ['Kabupaten Banggai', 12],
+                ['Kota Palu', 8],
+            ],
+        ],
+        'metadata' => [],
+        'submitted_at' => now(),
+        'published_at' => now(),
+    ]);
+
+    $this->get(route('dashboard'))
+        ->assertOk()
+        ->assertViewHas('datasetCountsByRegion', fn (array $counts): bool => $counts['banggai'] === 1
+            && $counts['palu'] === 1
+            && $counts['donggala'] === 0);
+});
+
+it('counts every region listed in the submitted table instead of only the selected origin', function (): void {
+    $organization = Organization::query()->create([
+        'code' => 'MAP-MULTI',
+        'name' => 'Dinas Data',
+    ]);
+    $dataMaster = DataMaster::query()->create([
+        'name' => 'Data Tolitoli Poso Palu',
+        'organization_id' => $organization->getKey(),
+        'type' => 'indicator_table',
+        'access_level' => 'public',
+        'required_metadata' => [],
+        'default_region' => 'Kabupaten Banggai',
+    ]);
+    $period = CollectionPeriod::query()->create([
+        'data_master_id' => $dataMaster->getKey(),
+        'name' => 'Periode '.now()->year,
+        'starts_on' => now()->startOfYear()->toDateString(),
+        'ends_on' => now()->endOfYear()->toDateString(),
+        'status' => 'closed',
+    ]);
+    $task = $period->tasks()->create([
+        'organization_id' => $organization->getKey(),
+        'status' => 'submitted',
+        'issued_at' => now(),
+    ]);
+    StatisticalSubmission::query()->create([
+        'collection_task_id' => $task->getKey(),
+        'status' => StatisticalSubmission::STATUS_APPROVED,
+        'table_data' => [
+            'columns' => ['Daerah', 'Jumlah'],
+            'rows' => [
+                ['toli toli', 5],
+                ['Poso', 8],
+                ['Palu', 12],
+            ],
+        ],
+        'metadata' => [],
+        'submitted_at' => now(),
+        'published_at' => now(),
+    ]);
+
+    $this->get(route('dashboard'))
+        ->assertOk()
+        ->assertViewHas('datasetCountsByRegion', fn (array $counts): bool => $counts['tolitoli'] === 1
+            && $counts['poso'] === 1
+            && $counts['palu'] === 1
+            && $counts['banggai'] === 0);
+});

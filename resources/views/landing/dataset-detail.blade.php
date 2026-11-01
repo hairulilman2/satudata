@@ -16,6 +16,7 @@
         min-height: 100vh;
         font-family: Inter, "Segoe UI", Arial, sans-serif;
         overflow-x: clip;
+        position: relative;
     }
     .dataset-detail, .dataset-detail * { box-sizing: border-box; }
     body:has(.dataset-detail) { margin: 0; background: #f4f7fb !important; background-image: none !important; }
@@ -63,6 +64,15 @@
     .sd-titlebar h2 { margin: 0; font-size: 15px; font-weight: 800; }
     .sd-breadcrumb { display: flex; flex-wrap: wrap; gap: 6px; color: #24549c; font-size: 12px; }
     .sd-breadcrumb span:last-child { color: #344054; }
+    .sd-back-link {
+        position: absolute; top: 94px; left: max(16px, calc((100% - 1180px) / 2));
+        z-index: 20; display: inline-flex; align-items: center; gap: 7px;
+        color: var(--blue); font-size: 12px; font-weight: 700;
+        transition: color .2s ease;
+    }
+    .sd-back-link:hover { color: var(--blue-dark); }
+    .sd-back-link:focus-visible { outline: 3px solid #a9caff; outline-offset: 3px; }
+    .sd-back-link svg { width: 21px; height: 21px; }
     .sd-main { padding: 10px 0 26px; }
     .sd-summary {
         display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -182,6 +192,12 @@
                 <img src="{{ asset('image/kantor gubernur.jpeg') }}" alt="Kantor Gubernur Sulawesi Tengah">
             </div>
         </section>
+    </div>
+
+    <div class="sd-container">
+        <a class="sd-back-link" href="{{ route('dataset') }}" title="Kembali ke Daftar Dataset">
+            Kembali ke Daftar Dataset
+        </a>
     </div>
 
     <div class="sd-titlebar sd-container">
@@ -396,6 +412,14 @@
 (() => {
     const root = document.querySelector('.dataset-detail');
     if (!root) return;
+
+    const backLink = root.querySelector('.sd-back-link');
+    backLink?.addEventListener('click', event => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        window.showPageLoader();
+        window.setTimeout(() => window.location.assign(backLink.href), 180);
+    });
 
     const tabs = [...root.querySelectorAll('.sd-tab')];
     const panels = [...root.querySelectorAll('.sd-panel')];

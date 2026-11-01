@@ -95,6 +95,14 @@ it('shows selected OPD details on the organizations landing page', function (): 
         ->assertSee('id="organization-type-filter"', false)
         ->assertSee('Urutkan organisasi', false)
         ->assertSee('Dataset terbanyak')
+        ->assertSeeInOrder([
+            'id="selected-opd-title"',
+            'id="organization-type-filter"',
+            'data-organization-view="grid"',
+            'id="organization-sort"',
+            'id="organization-grid"',
+        ], false)
+        ->assertSee('grid-template-areas:"filters filters" "toolbar toolbar" "organizations detail"', false)
         ->assertSee(route('organisasi', ['organization' => $organization->getKey()]), false)
         ->assertDontSee('Data Belum Disetujui')
         ->assertDontSee('Data Internal')

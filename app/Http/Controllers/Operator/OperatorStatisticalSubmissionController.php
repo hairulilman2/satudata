@@ -35,14 +35,18 @@ class OperatorStatisticalSubmissionController extends OperatorDataStatisticsTask
 
         $dataMaster = $collectionTask->collectionPeriod->dataMaster;
         $regions = $this->regionsFor($collectionTask);
-        $editableRecommendationRows = $dataMaster->recommendation_request_id !== null
-            && ($dataMaster->table_columns ?? []) !== [];
+        $editableRecommendationRows = ($dataMaster->table_columns ?? []) !== [];
         $regionColumnIndex = collect($dataMaster->table_columns ?? [])->search(
             fn (string $column): bool => in_array(mb_strtolower(trim($column)), ['daerah', 'wilayah'], true),
         );
+        $sultengRegionListOnly = $dataMaster->default_region === 'Sulawesi Tengah'
+            && count($dataMaster->table_columns ?? []) === 1
+            && $regionColumnIndex === 0;
+        $canImportTableFile = $editableRecommendationRows && ! $sultengRegionListOnly;
         $recommendationUsesSultengRegions = $editableRecommendationRows
             && $regionColumnIndex !== false
-            && $dataMaster->default_region === 'Sulawesi Tengah';
+            && $dataMaster->default_region === 'Sulawesi Tengah'
+            && ! $sultengRegionListOnly;
         $validated = $request->validate($submissionInput->validationRules(
             $dataMaster->required_metadata ?? [],
             $dataMaster->type === 'indicator_table',
@@ -50,6 +54,8 @@ class OperatorStatisticalSubmissionController extends OperatorDataStatisticsTask
             $dataMaster->table_columns ?? [],
             $editableRecommendationRows,
             $recommendationUsesSultengRegions,
+            $canImportTableFile,
+            $sultengRegionListOnly,
         ));
         $tableData = null;
         $upload = null;
@@ -62,6 +68,7 @@ class OperatorStatisticalSubmissionController extends OperatorDataStatisticsTask
                 $dataMaster->table_columns ?? [],
                 $editableRecommendationRows,
                 $recommendationUsesSultengRegions,
+                $sultengRegionListOnly,
             );
             $upload = $editableRecommendationRows
                 ? $request->file('table_file')

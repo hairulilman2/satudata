@@ -100,6 +100,26 @@ class DatasetCatalog
             ])
             ->values()
             ->all();
+        $mapRegions = $dataMaster->default_region !== null
+            && $dataMaster->default_region !== 'Sulawesi Tengah'
+            ? [$dataMaster->default_region]
+            : collect($regions)->pluck('name')->all();
+        if (isset($tableData['rows'])) {
+            $regionColumnIndex = collect($sourceColumns)->search(
+                fn (string $column): bool => in_array(mb_strtolower(trim($column)), ['wilayah', 'daerah'], true),
+            );
+            $mappedRegions = $tableData['region_mapping'] ?? [];
+            $tableMapRegions = collect($tableData['rows'])
+                ->map(fn (array $row, int $index): mixed => $mappedRegions[$index]
+                    ?? ($regionColumnIndex !== false ? ($row[$regionColumnIndex] ?? null) : null))
+                ->filter(fn (mixed $region): bool => is_string($region) && trim($region) !== '')
+                ->unique()
+                ->values()
+                ->all();
+            if ($tableMapRegions !== []) {
+                $mapRegions = $tableMapRegions;
+            }
+        }
         $tableColumns = $sourceColumns;
         $tableRows = $sourceRows;
         if (isset($tableData['region_mapping'])) {
@@ -160,6 +180,7 @@ class DatasetCatalog
             'chart_points' => $chartPoints,
             'history' => $history,
             'regions' => $regions,
+            'map_regions' => $mapRegions,
             'observations' => $observations,
         ];
     }

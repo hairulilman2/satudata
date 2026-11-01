@@ -1643,7 +1643,7 @@ body.dark .theme-switch button[aria-pressed="true"]{background:#263451;color:#f8
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
             <span>Jelajahi Dataset</span>
           </a>
-          <a href="https://sulteng.bps.go.id" target="_blank" rel="noreferrer"
+          <a href="https://bpssulteng.id/" target="_blank" rel="noreferrer"
              class="inline-flex h-10 cursor-pointer items-center gap-2 rounded-md border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-900! transition-all duration-200 hover:bg-slate-50 active:scale-[0.98] dark:border-slate-700 dark:bg-slate-800 dark:text-white! dark:hover:bg-slate-700">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
             <span>BPS Sulteng</span>

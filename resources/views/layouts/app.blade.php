@@ -16,7 +16,26 @@
 </div>
 @unless (request()->routeIs('dataset.show'))
 	@include('loading_screen.loading_screen')
+@else
+	@include('loading_screen.loading_screen', ['deferLoader' => true])
 @endunless
+<script nonce="{{ $cspNonce }}">
+  document.addEventListener('click', (event) => {
+    document.querySelectorAll('details.statistics-more[open], details.admin-statistics-more[open]').forEach((menu) => {
+      if (!menu.contains(event.target)) {
+        menu.open = false;
+      }
+    });
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      document.querySelectorAll('details.statistics-more[open], details.admin-statistics-more[open]').forEach((menu) => {
+        menu.open = false;
+      });
+    }
+  });
+</script>
 @yield('scripts')
 
 </body>

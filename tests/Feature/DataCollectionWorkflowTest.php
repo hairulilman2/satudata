@@ -10,6 +10,7 @@ use App\Models\StatisticalSubmission;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 
 uses(RefreshDatabase::class);
 
@@ -78,7 +79,6 @@ it('creates a data master and issues one collection task to the selected organiz
             'type' => 'indicator_table',
             'required_metadata' => ['definition', 'producer', 'unit'],
             'default_region' => 'Kabupaten Banggai',
-            'column_format' => 'year',
         ])
         ->assertRedirect(route('admin.data-masters.index'));
 
@@ -120,12 +120,18 @@ it('creates a data master and issues one collection task to the selected organiz
         'activity' => 'Membuka Periode Pengumpulan',
     ]);
 
+    $this->get(route('admin.data-masters.index'))
+        ->assertOk()
+        ->assertSeeInOrder(['Hak Akses', 'Jenis', 'Kategori', 'Wilayah asal untuk peta'])
+        ->assertDontSee('Format kolom');
+
     $this->get(route('admin.collection-periods.index'))
         ->assertOk()
         ->assertSee('Pengumpulan Awal Jumlah Sekolah 2026')
         ->assertSee('Jumlah Sekolah')
         ->assertSee('DINAS PENDIDIKAN')
-        ->assertSee('Tugas diterbitkan');
+        ->assertSee('Tugas diterbitkan')
+        ->assertDontSee('Format kolom');
 
     $operator = User::factory()->create([
         'email' => 'operator@disdik.example.test',
@@ -146,6 +152,267 @@ it('creates a data master and issues one collection task to the selected organiz
         ->assertSee('Daftar tugas dari admin')
         ->assertSee('3.01.02')
         ->assertSee('Jumlah Sekolah');
+});
+
+it('stores indicator table columns defined directly by the administrator', function (): void {
+    $admin = User::factory()->create([
+        'email' => 'admin@example.test',
+        'role' => 'admin',
+    ]);
+    $category = Category::query()->create(['name' => 'Pertanian']);
+    $organization = Organization::query()->create([
+        'code' => '020',
+        'name' => 'Dinas Pertanian',
+    ]);
+
+    $this->actingAs($admin)
+        ->post(route('admin.data-masters.store'), [
+            'code' => '3.02.01',
+            'name' => 'Produksi Pangan',
+            'category_id' => $category->id,
+            'organization_id' => $organization->id,
+            'access_level' => 'public',
+            'type' => 'indicator_table',
+            'table_columns' => 'Daerah, Komoditas, Produksi',
+        ])
+        ->assertRedirect(route('admin.data-masters.index'));
+
+    $dataMaster = DataMaster::query()->firstOrFail();
+    expect($dataMaster->table_columns)->toBe(['Daerah', 'Komoditas', 'Produksi']);
+
+    $this->actingAs($admin)
+        ->get(route('admin.data-masters.index'))
+        ->assertOk()
+        ->assertSee('Susunan kolom (pemisah koma)')
+        ->assertSee('name="table_columns"', false)
+        ->assertSee('id="induk-attachment-file-field"', false)
+        ->assertDontSee('<option value="Sulawesi Tengah"', false)
+        ->assertDontSee('name="column_format"', false);
+});
+
+it('rejects Sulawesi Tengah as a default region choice', function (): void {
+    $admin = User::factory()->create([
+        'email' => 'admin@example.test',
+        'role' => 'admin',
+    ]);
+    $category = Category::query()->create(['name' => 'Pertanian']);
+    $organization = Organization::query()->create([
+        'code' => '025',
+        'name' => 'Dinas Pertanian',
+    ]);
+
+    $this->actingAs($admin)
+        ->from(route('admin.data-masters.index'))
+        ->post(route('admin.data-masters.store'), [
+            'name' => 'Data Seluruh Daerah',
+            'category_id' => $category->id,
+            'organization_id' => $organization->id,
+            'access_level' => 'public',
+            'type' => 'indicator_table',
+            'default_region' => 'Sulawesi Tengah',
+            'table_columns' => 'Tahun, Jumlah',
+        ])
+        ->assertRedirect(route('admin.data-masters.index'))
+        ->assertSessionHasErrors('default_region');
+
+    expect(DataMaster::query()->count())->toBe(0);
+});
+
+it('does not accept an uploaded template when the selected type is indicator table', function (): void {
+    $admin = User::factory()->create([
+        'email' => 'admin@example.test',
+        'role' => 'admin',
+    ]);
+    $category = Category::query()->create(['name' => 'Pertanian']);
+    $organization = Organization::query()->create([
+        'code' => '024',
+        'name' => 'Dinas Pertanian',
+    ]);
+
+    $this->actingAs($admin)
+        ->from(route('admin.data-masters.index'))
+        ->post(route('admin.data-masters.store'), [
+            'name' => 'Data Pendidikan',
+            'category_id' => $category->id,
+            'organization_id' => $organization->id,
+            'access_level' => 'public',
+            'type' => 'indicator_table',
+            'table_file' => UploadedFile::fake()->createWithContent('indikator.csv', "Tahun,Daerah,Jumlah\n"),
+        ])
+        ->assertRedirect(route('admin.data-masters.index'))
+        ->assertSessionHasErrors('table_file');
+
+    expect(DataMaster::query()->count())->toBe(0);
+});
+
+it('converts an uploaded Excel template into indicator table columns', function (): void {
+    $admin = User::factory()->create([
+        'email' => 'admin@example.test',
+        'role' => 'admin',
+    ]);
+    $category = Category::query()->create(['name' => 'Pertanian']);
+    $organization = Organization::query()->create([
+        'code' => '023',
+        'name' => 'Dinas Pertanian',
+    ]);
+    $zip = static function (array $files): string {
+        $localFiles = '';
+        $centralDirectory = '';
+
+        foreach ($files as $name => $contents) {
+            $compressed = gzdeflate($contents);
+            $checksum = crc32($contents);
+            $nameLength = strlen($name);
+            $localOffset = strlen($localFiles);
+            $localFiles .= pack(
+                'VvvvvvVVVvv',
+                0x04034b50,
+                20,
+                0,
+                8,
+                0,
+                0,
+                $checksum,
+                strlen($compressed),
+                strlen($contents),
+                $nameLength,
+                0,
+            ).$name.$compressed;
+            $centralDirectory .= pack(
+                'VvvvvvvVVVvvvvvVV',
+                0x02014b50,
+                20,
+                20,
+                0,
+                8,
+                0,
+                0,
+                $checksum,
+                strlen($compressed),
+                strlen($contents),
+                $nameLength,
+                0,
+                0,
+                0,
+                0,
+                0,
+                $localOffset,
+            ).$name;
+        }
+
+        return $localFiles.$centralDirectory.pack(
+            'VvvvvVVv',
+            0x06054b50,
+            0,
+            0,
+            count($files),
+            count($files),
+            strlen($centralDirectory),
+            strlen($localFiles),
+            0,
+        );
+    };
+    $headers = ['Tahun', 'Daerah', 'Jumlah'];
+    $cells = '';
+    foreach ($headers as $index => $header) {
+        $column = chr(ord('A') + $index);
+        $cells .= '<c r="'.$column.'1" t="inlineStr"><is><t>'.$header.'</t></is></c>';
+    }
+    $excel = $zip([
+        '[Content_Types].xml' => '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/></Types>',
+        '_rels/.rels' => '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+        'xl/workbook.xml' => '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Data" sheetId="1" r:id="rId1"/></sheets></workbook>',
+        'xl/_rels/workbook.xml.rels' => '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+        'xl/worksheets/sheet1.xml' => '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1">'.$cells.'</row></sheetData></worksheet>',
+    ]);
+
+    $this->actingAs($admin)
+        ->post(route('admin.data-masters.store'), [
+            'name' => 'Data Pendidikan',
+            'category_id' => $category->id,
+            'organization_id' => $organization->id,
+            'access_level' => 'public',
+            'type' => 'attachment',
+            'table_file' => UploadedFile::fake()->createWithContent('indikator.xlsx', $excel),
+        ])
+        ->assertRedirect(route('admin.data-masters.index'));
+
+    $dataMaster = DataMaster::query()->firstOrFail();
+    expect($dataMaster->type)->toBe('indicator_table')
+        ->and($dataMaster->table_columns)->toBe($headers);
+});
+
+it('preserves the map origin while ignoring table columns for attachment data', function (): void {
+    $admin = User::factory()->create([
+        'email' => 'admin@example.test',
+        'role' => 'admin',
+    ]);
+    $category = Category::query()->create(['name' => 'Pertanian']);
+    $organization = Organization::query()->create([
+        'code' => '021',
+        'name' => 'Dinas Pertanian',
+    ]);
+
+    $this->actingAs($admin)
+        ->post(route('admin.data-masters.store'), [
+            'name' => 'Laporan Produksi Pangan',
+            'category_id' => $category->id,
+            'organization_id' => $organization->id,
+            'access_level' => 'public',
+            'type' => 'attachment',
+            'default_region' => 'Kota Palu',
+            'column_format' => 'year',
+            'table_columns' => 'Daerah, Komoditas, Produksi',
+        ])
+        ->assertRedirect(route('admin.data-masters.index'));
+
+    $dataMaster = DataMaster::query()->firstOrFail();
+    expect($dataMaster->table_columns)->toBeNull()
+        ->and($dataMaster->default_region)->toBe('Kota Palu')
+        ->and($dataMaster->column_format)->toBeNull();
+
+    $this->actingAs($admin)
+        ->get(route('admin.data-masters.index'))
+        ->assertOk()
+        ->assertSee('<div class="induk-field" id="induk-region-field">', false)
+        ->assertSee('Wilayah asal untuk peta');
+});
+
+it('rejects invalid indicator table column definitions', function (): void {
+    $admin = User::factory()->create([
+        'email' => 'admin@example.test',
+        'role' => 'admin',
+    ]);
+    $category = Category::query()->create(['name' => 'Pertanian']);
+    $organization = Organization::query()->create([
+        'code' => '022',
+        'name' => 'Dinas Pertanian',
+    ]);
+    $payload = [
+        'name' => 'Produksi Pangan',
+        'category_id' => $category->id,
+        'organization_id' => $organization->id,
+        'access_level' => 'public',
+        'type' => 'indicator_table',
+    ];
+
+    foreach ([
+        'Daerah, daerah, Produksi',
+        implode(', ', array_map(fn (int $index): string => 'Kolom '.$index, range(1, 21))),
+        str_repeat('A', 81).', Produksi',
+        'Daerah, , Produksi',
+    ] as $columns) {
+        $this->actingAs($admin)
+            ->from(route('admin.data-masters.index'))
+            ->post(route('admin.data-masters.store'), [
+                ...$payload,
+                'table_columns' => $columns,
+            ])
+            ->assertRedirect(route('admin.data-masters.index'))
+            ->assertSessionHasErrors('table_columns');
+    }
+
+    expect(DataMaster::query()->count())->toBe(0);
 });
 
 it('names a collection period as an update only after an approved submission exists', function (): void {
@@ -349,7 +616,7 @@ it('allows a new data code when no existing data master matches', function (): v
     ]);
 });
 
-it('rejects a default region outside Sulawesi Tengah', function (): void {
+it('rejects a default region outside the Sulawesi Tengah options', function (): void {
     $admin = User::factory()->create([
         'email' => 'admin@example.test',
         'role' => 'admin',

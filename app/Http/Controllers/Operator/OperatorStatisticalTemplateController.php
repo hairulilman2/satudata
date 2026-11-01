@@ -21,7 +21,7 @@ class OperatorStatisticalTemplateController extends OperatorDataStatisticsTaskCo
         $regions = $this->regionsFor($collectionTask);
         $currentYear = $collectionTask->collectionPeriod->starts_on->format('Y');
 
-        if ($dataMaster->recommendation_request_id !== null && ! empty($dataMaster->table_columns)) {
+        if (! empty($dataMaster->table_columns)) {
             $columns = $dataMaster->table_columns;
             $regionColumnIndex = collect($columns)->search(
                 fn (string $column): bool => in_array(mb_strtolower(trim($column)), ['daerah', 'wilayah'], true),

@@ -174,7 +174,7 @@ body.dark .entry-chart-svg .chart-value{fill:#e4eaf5;}
       <div class="entry-content">
         <div class="entry-summary">
           <div><span>Perangkat Daerah</span><strong>{{ $task->organization->name }}</strong></div>
-          <div><span>Batas akhir</span><strong>{{ $task->hasExtension() ? $task->deadline()->translatedFormat('d M Y, H:i') : $task->collectionPeriod->ends_on->translatedFormat('d M Y') }}</strong></div>
+          <div><span>Batas akhir</span><strong>{{ $task->hasExtension() ? $task->deadline()->format('d/m/Y H:i') : $task->collectionPeriod->ends_on->format('d/m/Y') }}</strong></div>
           <div><span>Jenis data</span><strong>{{ $task->collectionPeriod->dataMaster->type === 'indicator_table' ? 'Tabel indikator berulang' : 'Dataset berupa berkas' }}</strong></div>
           <div>
             <span>Status tugas</span>
@@ -209,9 +209,9 @@ body.dark .entry-chart-svg .chart-value{fill:#e4eaf5;}
             @else
               <p><strong>Catatan Admin:</strong> {{ $task->submission->review_note }}</p>
             @endif
-            <p>Batas revisi: {{ $task->deadline()->translatedFormat('d M Y, H:i') }}.</p>
+            <p>Batas revisi: {{ $task->deadline()->format('d/m/Y H:i') }}.</p>
             @if ($task->submission->reviewed_at)
-              <p>Diminta pada {{ $task->submission->reviewed_at->translatedFormat('d M Y, H:i') }} · putaran revisi ke-{{ $task->submission->revision_count }}.</p>
+              <p>Diminta pada {{ $task->submission->reviewed_at->format('d/m/Y H:i') }} · putaran revisi ke-{{ $task->submission->revision_count }}.</p>
             @endif
             @unless ($canRevise)
               <p>Batas revisi sudah terlewati. Hubungi Admin untuk meminta tambahan waktu.</p>
@@ -243,7 +243,7 @@ body.dark .entry-chart-svg .chart-value{fill:#e4eaf5;}
           @endif
           <section class="entry-result" aria-label="Data yang sudah dikirim">
             <h2>Data sudah dikirim</h2>
-            <p>Waktu kirim: {{ $task->submission->submitted_at->translatedFormat('d M Y, H:i') }}</p>
+            <p>Waktu kirim: {{ $task->submission->submitted_at->format('d/m/Y H:i') }}</p>
             @if ($task->submission->table_data)
               <p>Periode data: {{ $task->submission->table_data['period'] }}</p>
               <div class="entry-grid-wrap">
@@ -309,7 +309,7 @@ body.dark .entry-chart-svg .chart-value{fill:#e4eaf5;}
           @if ($task->hasPassedDeadline())
             <section class="entry-locked" aria-labelledby="entry-locked-title">
               <h2 id="entry-locked-title">Waktu pengumpulan habis</h2>
-              <p>Batas pengumpulan: {{ $task->deadline()->translatedFormat('d M Y, H:i') }}. Pengiriman tidak tersedia sampai Admin memberikan tambahan waktu.</p>
+              <p>Batas pengumpulan: {{ $task->deadline()->format('d/m/Y H:i') }}. Pengiriman tidak tersedia sampai Admin memberikan tambahan waktu.</p>
               @if (session('status'))
                 <p role="status">{{ session('status') }}</p>
               @endif
@@ -337,24 +337,26 @@ body.dark .entry-chart-svg .chart-value{fill:#e4eaf5;}
                     <div id="recommendation-panel-0" role="tabpanel" aria-labelledby="recommendation-step-0" data-recommendation-panel="0">
                     <h2>Isi data sesuai susunan tabel</h2>
                     @if ($editableRecommendationRows)
-                    <div class="entry-mode-switch" role="radiogroup" aria-label="Pilih cara mengisi tabel rekomendasi">
-                      <label><input type="radio" name="recommendation_input_mode" value="grid" @checked(!$errors->has('table_file'))> Ketik di tabel</label>
-                      <label><input type="radio" name="recommendation_input_mode" value="upload" @checked($errors->has('table_file'))> Upload Excel</label>
-                    </div>
-                    <div class="entry-recommendation-upload" data-recommendation-upload-panel @if (!$errors->has('table_file')) hidden @endif>
-                      <p class="entry-subnote">Unggah file Excel atau CSV dengan judul kolom yang sama seperti susunan tabel. Data akan dimasukkan ke tabel di bawah.</p>
-                      <a class="entry-template-link" href="{{ route('operator.data-statistics.template', $task) }}">Unduh template Excel/CSV</a>
-                      <div class="entry-field">
-                        <label for="recommendation-table-file">Pilih file Excel (.xlsx) atau CSV</label>
-                        <input class="entry-import-file" type="file" id="recommendation-table-file" name="table_file" accept=".xlsx,.csv" data-recommendation-upload @disabled(!$errors->has('table_file'))>
-                        @error('table_file') <span class="entry-error" role="alert">{{ $message }}</span> @enderror
+                    @if ($canImportTableFile)
+                      <div class="entry-mode-switch" role="radiogroup" aria-label="Pilih cara mengisi tabel">
+                        <label><input type="radio" name="recommendation_input_mode" value="grid" @checked(!$errors->has('table_file'))> Ketik di tabel</label>
+                        <label><input type="radio" name="recommendation_input_mode" value="upload" @checked($errors->has('table_file'))> Upload Excel</label>
                       </div>
-                      <p class="entry-error" role="alert" data-recommendation-import-error hidden></p>
-                    </div>
+                      <div class="entry-recommendation-upload" data-recommendation-upload-panel @if (!$errors->has('table_file')) hidden @endif>
+                        <p class="entry-subnote">Unggah file Excel atau CSV dengan judul kolom yang sama seperti susunan tabel. Data akan dimasukkan ke tabel di bawah.</p>
+                        <a class="entry-template-link" href="{{ route('operator.data-statistics.template', $task) }}">Unduh template Excel/CSV</a>
+                        <div class="entry-field">
+                          <label for="recommendation-table-file">Pilih file Excel (.xlsx) atau CSV</label>
+                          <input class="entry-import-file" type="file" id="recommendation-table-file" name="table_file" accept=".xlsx,.csv" data-recommendation-upload @disabled(!$errors->has('table_file'))>
+                          @error('table_file') <span class="entry-error" role="alert">{{ $message }}</span> @enderror
+                        </div>
+                        <p class="entry-error" role="alert" data-recommendation-import-error hidden></p>
+                      </div>
+                    @endif
                     @endif
                     @if ($editableRecommendationRows)
                       <p class="entry-callout">
-                        Kolom mengikuti persis susunan yang diajukan OPD.
+                        Kolom mengikuti susunan Data Induk.
                         @if ($recommendationUsesSultengRegions)
                           Baris seluruh kabupaten/kota Sulawesi Tengah sudah disediakan.
                         @elseif ($recommendationRegionColumnIndex === null)
@@ -442,7 +444,7 @@ body.dark .entry-chart-svg .chart-value{fill:#e4eaf5;}
                       </template>
                     @endunless
                     @else
-                      <p class="entry-callout">Kolom mengikuti susunan yang diajukan OPD. Nama daerah Sulawesi Tengah sudah tersedia; isi kolom data yang masih kosong.</p>
+                      <p class="entry-callout">Kolom mengikuti susunan Data Induk. Nama daerah Sulawesi Tengah sudah tersedia; isi kolom data yang masih kosong.</p>
                       <div class="entry-grid-wrap">
                         <table class="entry-grid">
                           <thead>
@@ -863,6 +865,7 @@ document.querySelectorAll('[data-confirm-withdraw]').forEach((form) => {
   recommendationBackButton.addEventListener('click', () => showRecommendationStep(recommendationCurrentStep - 1));
   recommendationNextButton.addEventListener('click', () => showRecommendationStep(recommendationCurrentStep + 1));
   function syncRecommendationUploadMode() {
+    if (!recommendationUploadPanel || !recommendationUpload) return;
     const uploadSelected = recommendationUploadModes.some((input) => input.checked && input.value === 'upload');
     recommendationUploadPanel.hidden = !uploadSelected;
     recommendationUploadPanel.setAttribute('aria-hidden', String(recommendationUploadPanel.hidden));
@@ -1317,7 +1320,7 @@ document.querySelectorAll('[data-confirm-withdraw]').forEach((form) => {
     updateRecommendationChart();
   });
 
-  recommendationUpload.addEventListener('recommendation-table-import', (event) => {
+  recommendationUpload?.addEventListener('recommendation-table-import', (event) => {
     recommendationImportError.hidden = true;
     const imported = event.detail.rows;
     if (!recommendationUsesSultengRegions) recommendationRows.replaceChildren();

@@ -188,10 +188,10 @@ it('lets an operator submit an indicator value for the task assigned to their or
     ]);
 });
 
-it('renders and stores the columns requested by the OPD with Sulteng areas prefilled', function (): void {
+it('renders and stores the columns defined on the data master with Sulteng areas prefilled', function (): void {
     $context = createOperatorTask([
         'name' => 'Tabel Luas Lahan',
-        'default_region' => 'Sulawesi Tengah',
+        'default_region' => null,
         'table_columns' => ['Daerah', 'Jumlah', 'Luas', 'Lebar'],
     ]);
 
@@ -208,7 +208,7 @@ it('renders and stores the columns requested by the OPD with Sulteng areas prefi
         ->assertSee('Kabupaten Tolitoli')
         ->assertSee('name="custom_values[0][0]"', false)
         ->assertSee('name="custom_values[0][1]"', false)
-        ->assertDontSee('Pemetaan wilayah');
+        ->assertSee('2. Pemetaan wilayah');
 
     $customValues = array_map(
         fn (string $region): array => [$region, '120', '45.5', '9'],
@@ -252,9 +252,126 @@ it('renders and stores the columns requested by the OPD with Sulteng areas prefi
 
     $this->actingAs($admin)
         ->get(route('admin.data-statistics.index'))
+        ->assertSee('Tabel Luas Lahan')
+        ->assertSee('Menunggu tinjauan');
+
+    $this->actingAs($admin)
+        ->get(route('admin.data-statistics.review.show', $submission))
         ->assertSee('Kabupaten Banggai')
         ->assertSee('120')
         ->assertSee('Lebar');
+});
+
+it('submits only Sulteng area names when the table contains only the Daerah column', function (): void {
+    $context = createOperatorTask([
+        'name' => 'Daftar Daerah',
+        'default_region' => 'Sulawesi Tengah',
+        'table_columns' => ['Daerah'],
+    ]);
+
+    $this->actingAs($context['operator'])
+        ->get(route('operator.data-statistics.show', $context['task']))
+        ->assertOk()
+        ->assertSee('Kabupaten Tolitoli')
+        ->assertSee('Kota Palu')
+        ->assertDontSee('Kolom angka untuk grafik')
+        ->assertDontSee('Isi Daerah');
+
+    $this->actingAs($context['operator'])
+        ->post(route('operator.data-statistics.store', $context['task']), [
+            'input_mode' => 'grid',
+            'custom_values' => array_map(
+                static fn (string $region): array => [$region],
+                SultengRegions::NAMES,
+            ),
+        ])
+        ->assertRedirect(route('operator.data-statistics.index'))
+        ->assertSessionHas('status', 'Data statistik berhasil dikirim.');
+
+    $submission = StatisticalSubmission::query()->firstOrFail();
+    expect($submission->table_data['columns'])->toBe(['Daerah'])
+        ->and($submission->table_data['rows'])->toHaveCount(13)
+        ->and($submission->table_data['rows'][0])->toBe(['Kabupaten Banggai'])
+        ->and($submission->table_data['rows'][12])->toBe(['Kota Palu'])
+        ->and($submission->table_data)->not->toHaveKey('visualization');
+});
+
+it('uses the table columns of an indicator created directly by the administrator', function (): void {
+    $context = createOperatorTask([
+        'name' => 'Produksi Pangan Admin',
+        'table_columns' => ['Daerah', 'Komoditas', 'Produksi'],
+    ]);
+
+    expect($context['dataMaster']->recommendation_request_id)->toBeNull();
+
+    $this->actingAs($context['operator'])
+        ->get(route('operator.data-statistics.show', $context['task']))
+        ->assertOk()
+        ->assertSee('Daerah')
+        ->assertSee('Komoditas')
+        ->assertSee('Produksi')
+        ->assertSee('1. Isi data')
+        ->assertSee('2. Pemetaan wilayah')
+        ->assertSee('Upload Excel')
+        ->assertSee('name="table_file"', false)
+        ->assertSee('data-recommendation-row-template', false)
+        ->assertSee('data-remove-recommendation-row', false);
+
+    $this->actingAs($context['operator'])
+        ->get(route('operator.data-statistics.template', $context['task']))
+        ->assertDownload('template-data-statistik-rekomendasi.csv');
+
+    $this->actingAs($context['operator'])
+        ->post(route('operator.data-statistics.store', $context['task']), [
+            'input_mode' => 'grid',
+            'custom_values' => [
+                ['Banggai', 'Padi', '120'],
+                ['Palu', 'Jagung', '80'],
+            ],
+            'visualization' => [
+                'chart_type' => 'bar',
+                'label_column' => '1',
+                'value_column' => '2',
+            ],
+        ])
+        ->assertRedirect(route('operator.data-statistics.index'))
+        ->assertSessionHas('status', 'Data statistik berhasil dikirim.');
+
+    $submission = StatisticalSubmission::query()->firstOrFail();
+    expect($submission->table_data['columns'])->toBe(['Daerah', 'Komoditas', 'Produksi'])
+        ->and($submission->table_data['rows'])->toBe([
+            ['Banggai', 'Padi', '120'],
+            ['Palu', 'Jagung', '80'],
+        ]);
+});
+
+it('allows operators to upload a CSV for an administrator-defined indicator table', function (): void {
+    $context = createOperatorTask([
+        'name' => 'Produksi Pangan Admin',
+        'table_columns' => ['Daerah', 'Komoditas', 'Produksi'],
+    ]);
+    Storage::fake('local');
+
+    $this->actingAs($context['operator'])
+        ->post(route('operator.data-statistics.store', $context['task']), [
+            'input_mode' => 'grid',
+            'custom_values' => [['Kota Palu', 'Padi', '120']],
+            'visualization' => [
+                'chart_type' => 'bar',
+                'label_column' => 'region',
+                'value_column' => '2',
+            ],
+            'table_file' => UploadedFile::fake()->createWithContent(
+                'data.csv',
+                "Daerah,Komoditas,Produksi\nKota Palu,Padi,120",
+            ),
+        ])
+        ->assertRedirect(route('operator.data-statistics.index'));
+
+    $submission = StatisticalSubmission::query()->firstOrFail();
+    expect($submission->table_data['rows'])->toBe([['Kota Palu', 'Padi', '120']])
+        ->and($submission->file_path)->not->toBeNull();
+    Storage::disk('local')->assertExists($submission->file_path);
 });
 
 it('lets an operator add and remove rows for an indicator created from a recommendation', function (): void {
@@ -362,13 +479,13 @@ it('lets an operator add and remove rows for an indicator created from a recomme
         ->assertSee('Pilihan visualisasi OPD: Donat')
         ->assertSee('data-chart-type="donut"', false)
         ->assertSee('<h3>Luas</h3>', false)
-        ->assertDontSee('<h3>Jumlah</h3>', false);
+        ->assertDontSee('<h3>Jumlah</h3>', false)
+        ->assertSee('Banggai')
+        ->assertSee('Palu');
 
     $this->actingAs($admin)
         ->get(route('admin.data-statistics.index'))
-        ->assertSee('Tabel Luas Lahan')
-        ->assertSee('Banggai')
-        ->assertSee('Palu');
+        ->assertSee('Tabel Luas Lahan');
 });
 
 it('maps recommendation rows to listed regions when the requested columns have no region field', function (): void {
@@ -871,7 +988,7 @@ it('renders public datasets as compact cards with description and metadata badge
         ->assertSee('class="dataset-card"', false)
         ->assertSee('Kinerja Ekonomi Tahunan')
         ->assertSee('Nilai kinerja ekonomi menurut wilayah.')
-        ->assertSee('Kode: 3.01.02')
+        ->assertDontSee('Kode:')
         ->assertSee('Data '.now()->year)
         ->assertSee('Ekonomi dan Industri')
         ->assertSee('Lihat data dan visualisasi')
@@ -909,7 +1026,10 @@ it('shows a published standard dataset on its own detail page', function (): voi
 
     $this->get(route('dataset.show', $context['dataMaster']))
         ->assertOk()
-        ->assertDontSee('id="loader"', false)
+        ->assertSee('id="loader" class="hide"', false)
+        ->assertSee('Kembali ke Daftar Dataset')
+        ->assertSee('href="'.route('dataset').'"', false)
+        ->assertSee('window.showPageLoader()', false)
         ->assertSee('Detail Indikator Penduduk')
         ->assertSee('Jumlah penduduk menurut wilayah.')
         ->assertSee('Kota Palu')
@@ -953,7 +1073,7 @@ it('uses the selected label and value columns for a published custom dataset cha
         ->assertSee('Energi')
         ->assertSee('"label":"Pangan","value":12', false)
         ->assertSee('"label":"Energi","value":8', false)
-        ->assertSee('data-detail-chart="donut"', false);
+        ->assertSee('let chartType = "donut"', false);
 });
 
 it('hides unpublished datasets from their public detail page', function (): void {
