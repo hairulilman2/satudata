@@ -12,7 +12,8 @@
 .users-search{width:190px;height:31px;padding:0 10px;border:0;border-radius:8px;background:#eee;color:#344054;font:inherit;font-size:10px;}
 .users-add{height:31px;padding:0 12px;border:0;border-radius:7px;background:#164ff0;color:#fff;font:inherit;font-size:10px;font-weight:600;cursor:pointer;white-space:nowrap;}.users-add:hover{background:#1242ce;}
 .users-notice{margin:10px 0 0;padding:10px 13px;border:1px solid #b7e2cf;border-radius:6px;background:#effaf4;color:#176b46;font-size:12px;}.users-notice-warning{border-color:#f0d69c;background:#fff8e8;color:#805b11;}
-.users-table-wrap{margin-top:15px;overflow-x:auto;border-radius:8px;background:#fff;}.users-table{width:100%;border-collapse:collapse;text-align:left;}.users-table th{height:34px;padding:0 18px;background:#edf3ff;color:#252b38;font-size:10px;font-weight:700;text-transform:uppercase;}.users-table td{min-height:40px;padding:9px 18px;border-bottom:1px solid #ededed;color:#777;font-size:10px;}.users-table tr:last-child td{border-bottom:0;}.users-table th:nth-child(1){width:21%;}.users-table th:nth-child(2){width:26%;}.users-table th:nth-child(3){width:22%;}.users-table th:nth-child(4){width:14%;}.users-empty{text-align:center!important;padding:26px!important;color:#858585!important;}
+.users-table-wrap{margin-top:15px;overflow-x:auto;border-radius:8px;background:#fff;}.users-table{width:100%;border-collapse:collapse;text-align:left;}.users-table th{height:34px;padding:0 18px;background:#edf3ff;color:#252b38;font-size:10px;font-weight:700;text-transform:uppercase;}.users-table td{min-height:40px;padding:9px 18px;border-bottom:1px solid #ededed;color:#777;font-size:10px;}.users-table tr:last-child td{border-bottom:0;}.users-table th:nth-child(1){width:18%;}.users-table th:nth-child(2){width:22%;}.users-table th:nth-child(3){width:15%;}.users-table th:nth-child(4){width:18%;}.users-table th:nth-child(5){width:12%;}.users-empty{text-align:center!important;padding:26px!important;color:#858585!important;}
+.user-password{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#273142;}
 .user-status{display:inline-flex;align-items:center;gap:7px;padding:4px 9px;border-radius:999px;font-size:10px;white-space:nowrap;}.user-status::before{width:9px;height:9px;border-radius:50%;background:currentColor;content:"";}.user-status-active{background:#bce8ca;color:#397345;}.user-status-inactive{background:#dedede;color:#777;}
 .user-status-form{margin:0;}.user-status-button{min-height:27px;padding:0 9px;border:1px solid #e4e5e8;border-radius:7px;background:#fff;color:#273142;font:inherit;font-size:10px;cursor:pointer;white-space:nowrap;}.user-status-button:hover{background:#f6f7f8;}
 .users-pagination{padding:12px 16px;background:#fff;}
@@ -55,13 +56,14 @@
       <div class="users-table-wrap">
         <table class="users-table">
           <thead>
-            <tr><th scope="col">Nama</th><th scope="col">Email</th><th scope="col">OPD</th><th scope="col">Status</th><th scope="col">Aksi</th></tr>
+            <tr><th scope="col">Nama</th><th scope="col">Email</th><th scope="col">Password</th><th scope="col">OPD</th><th scope="col">Status</th><th scope="col">Aksi</th></tr>
           </thead>
           <tbody>
             @forelse ($users as $user)
               <tr>
                 <td>{{ $user->name }}</td>
                 <td>{{ $user->email }}</td>
+                <td><span class="user-password">{{ $user->password_visible ?? '—' }}</span></td>
                 <td>{{ $user->organization?->name ?? '—' }}</td>
                 <td><span class="user-status {{ $user->is_active ? 'user-status-active' : 'user-status-inactive' }}">{{ $user->is_active ? 'Aktif' : 'Nonaktif' }}</span></td>
                 <td>
@@ -73,7 +75,7 @@
                 </td>
               </tr>
             @empty
-              <tr><td class="users-empty" colspan="5">Belum ada akun operator.</td></tr>
+              <tr><td class="users-empty" colspan="6">Belum ada akun operator.</td></tr>
             @endforelse
           </tbody>
         </table>

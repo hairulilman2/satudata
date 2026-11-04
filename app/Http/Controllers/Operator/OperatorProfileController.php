@@ -100,6 +100,7 @@ class OperatorProfileController extends Controller
 
             if (! empty($validated['new_password'])) {
                 $user->password = $validated['new_password'];
+                $user->password_visible = $validated['new_password'];
             }
 
             $user->save();

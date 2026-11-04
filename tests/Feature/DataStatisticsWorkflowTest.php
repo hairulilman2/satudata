@@ -1319,6 +1319,9 @@ it('publishes only approved public datasets through the REST API and CSV downloa
             'published_at' => $context === $pendingContext ? null : now(),
             'table_data' => [
                 'period' => 'Tahun '.now()->year,
+                'columns' => ['Tahun', 'Jumlah'],
+                'rows' => [[(string) now()->year, '125']],
+                'region_mapping' => ['Kota Palu'],
                 'values' => [['region' => 'Kota Palu', 'value' => '125']],
             ],
             'metadata' => ['unit' => 'orang'],
@@ -1344,10 +1347,14 @@ it('publishes only approved public datasets through the REST API and CSV downloa
     $download = $this->get(route('api.datasets.download', $publicContext['dataMaster']));
     $download->assertOk()
         ->assertHeader('content-type', 'text/csv; charset=UTF-8');
-    expect($download->streamedContent())
-        ->toContain('Indikator API Publik')
-        ->toContain('Kota Palu')
-        ->toContain('orang');
+    $csv = preg_replace('/^\xEF\xBB\xBF/', '', $download->streamedContent());
+    expect(array_map(
+        fn (string $row): array => str_getcsv($row, ';'),
+        explode("\n", trim($csv)),
+    ))->toBe([
+        ['Wilayah', 'Tahun', 'Jumlah'],
+        ['Kota Palu', (string) now()->year, '125'],
+    ]);
 
     $this->get(route('api.datasets.download', $sharedContext['dataMaster']))
         ->assertNotFound();

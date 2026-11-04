@@ -114,6 +114,37 @@ it('creates an active operator with an organization and a password provided by t
     $this->get(route('operator.dashboard'))->assertOk();
 });
 
+it('shows the operator password to the administrator', function (): void {
+    config(['portal.allowed_emails' => ['admin@example.test']]);
+
+    $admin = User::factory()->create([
+        'email' => 'admin@example.test',
+        'role' => 'admin',
+    ]);
+    $organization = Organization::query()->create([
+        'code' => '001',
+        'name' => 'Dinas Kominfo',
+        'alias' => 'Diskominfo',
+    ]);
+
+    $this->actingAs($admin)->post(route('admin.users.store'), [
+        'email' => 'operator@opd.com',
+        'password' => 'secure-password',
+        'organization_id' => $organization->getKey(),
+    ])->assertRedirect(route('admin.users.index'));
+
+    $operator = User::query()->where('email', 'operator@opd.com')->firstOrFail();
+
+    expect($operator->password_visible)->toBe('secure-password');
+    $this->assertDatabaseMissing('users', ['password_visible' => 'secure-password']);
+
+    $this->actingAs($admin)
+        ->get(route('admin.users.index'))
+        ->assertOk()
+        ->assertSee('Password')
+        ->assertSee('secure-password');
+});
+
 it('requires a password when creating an operator', function (): void {
     $admin = User::factory()->create([
         'email' => 'admin@example.test',
@@ -136,8 +167,6 @@ it('requires a password when creating an operator', function (): void {
 
     $this->assertDatabaseMissing('users', ['email' => 'operator@example.test']);
 });
-
-
 
 it('rejects operator creation for an unknown organization', function (): void {
     $admin = User::factory()->create([

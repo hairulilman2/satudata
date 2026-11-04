@@ -180,7 +180,7 @@ body::before{
 /* ── OPTIONS ROW ── */
 .form-options{
   display:flex;align-items:center;
-  justify-content:space-between;
+  justify-content:flex-start;
   gap:12px;flex-wrap:wrap;
   margin:5px 0 14px;
 }
@@ -190,11 +190,6 @@ body::before{
   accent-color:#1c5cf0;cursor:pointer;
 }
 .remember-me label{font-size:13px;color:#475467;cursor:pointer;}
-.forgot-link{
-  font-size:13px;color:#1c5cf0;
-  text-decoration:none;font-weight:600;
-}
-.forgot-link:hover{text-decoration:underline;}
 
 /* ── LOGIN BUTTON ── */
 .btn-login{
@@ -318,7 +313,6 @@ body::before{
           <input type="checkbox" id="remember" name="remember">
           <label for="remember">Ingat saya</label>
         </div>
-        <a href="#" class="forgot-link">Lupa kata sandi?</a>
       </div>
 
       <!-- LOGIN BUTTON -->

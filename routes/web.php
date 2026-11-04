@@ -37,7 +37,7 @@ Route::get('/dataset/{dataMasterId}', [DatasetController::class, 'show'])
 Route::get('/organisasi', [OrganisasiController::class, 'index'])->name('organisasi');
 
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
-Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+Route::post('/login', [AuthController::class, 'login']);
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 Route::post('/admin/logout', [AuthController::class, 'logoutAdmin'])->middleware(['auth', 'role:admin'])->name('admin.logout');
 Route::post('/operator/logout', [AuthController::class, 'logoutOperator'])->middleware(['auth', 'role:operator'])->name('operator.logout');

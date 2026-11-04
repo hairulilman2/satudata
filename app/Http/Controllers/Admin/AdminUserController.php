@@ -63,6 +63,7 @@ class AdminUserController extends Controller
                 'name' => Str::headline(Str::before($validated['email'], '@')),
                 'email' => $validated['email'],
                 'password' => $validated['password'],
+                'password_visible' => $validated['password'],
                 'role' => 'operator',
                 'organization_id' => $validated['organization_id'],
                 'is_active' => true,

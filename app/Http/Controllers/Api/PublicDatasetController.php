@@ -37,18 +37,18 @@ class PublicDatasetController extends Controller
             }
 
             fwrite($output, "\xEF\xBB\xBF");
-            fputcsv($output, ['Kode Dataset', 'Nama Dataset', 'Tahun', 'Periode', 'Wilayah', 'Nilai', 'Satuan']);
+            fputcsv($output, array_map(
+                fn (string $column): ?string => $this->csvText($column),
+                $indicator['table_columns'],
+            ), ';');
 
-            foreach ($indicator['observations'] as $observation) {
-                fputcsv($output, [
-                    $this->csvText($indicator['code']),
-                    $this->csvText($indicator['name']),
-                    $observation['year'],
-                    $this->csvText($observation['period']),
-                    $this->csvText($observation['region']),
-                    $observation['value'],
-                    $this->csvText($indicator['unit']),
-                ]);
+            foreach ($indicator['table_rows'] as $row) {
+                fputcsv($output, array_map(
+                    fn (mixed $value): ?string => $this->csvText(
+                        is_scalar($value) ? (string) $value : '—',
+                    ),
+                    $row,
+                ), ';');
             }
 
             fclose($output);

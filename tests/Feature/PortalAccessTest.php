@@ -90,7 +90,7 @@ it('does not reveal whether the email exists when access is denied', function ()
     ]);
 
     $response->assertSessionHasErrors([
-        'email' => 'Email, kata sandi, atau jenis akun tidak sesuai.',
+        'email' => 'Email atau kata sandi salah. Anda memiliki 4 percobaan lagi.',
     ]);
 
     $this->assertGuest();
