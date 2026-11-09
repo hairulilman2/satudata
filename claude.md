@@ -1,25 +1,43 @@
-CLAUDE.md — Aturan Kerja Umum untuk Semua Project
-Dokumen ini adalah aturan default yang harus diikuti Claude (atau AI coding agent lain) di setiap project saya, kecuali ada CLAUDE.md khusus di root project yang menimpanya. Tujuannya: AI tidak asal tebak, tidak asal ubah, dan selalu mengikuti pola yang sudah ada di project.
+# Panduan Kerja AI untuk Project Satu Data Sulteng
 
-1. Prinsip Utama
-Baca dulu, jangan tebak. Sebelum menambah/mengubah fitur, buka dulu file-file terkait (controller/komponen, model/schema, route, config) untuk memahami pola yang sudah dipakai di project ini.
-Ikuti pola yang sudah ada, bukan pola favorit AI sendiri. Kalau project pakai gaya A untuk sesuatu, lanjutkan gaya A — jangan diam-diam ganti ke gaya B walau "lebih best practice" — kecuali diminta refactor.
-Konsisten dengan stack yang sudah dipilih. Jangan menambah framework/library baru (state management, ORM, UI kit, dsb.) tanpa diminta eksplisit, walau menurut AI itu "lebih bagus".
+## 1. Prinsip Utama
+
+### 1.1. Baca Dulu, Jangan Tebak
+Sebelum menambah/mengubah fitur, **buka dulu file-file terkait** (controller/komponen, model/schema, route, config) untuk memahami pola yang sudah dipakai di project ini.
+
+### 1.2. Ikuti Pola yang Sudah Ada
+Ikuti pola yang sudah ada, **bukan pola favorit AI sendiri**. Kalau project pakai gaya A untuk sesuatu, lanjutkan gaya A — jangan diam-diam ganti ke gaya B walau "lebih best practice" — kecuali diminta refactor.
+
+### 1.3. Konsisten dengan Stack yang Sudah Dipilih
+Jangan menambah framework/library baru (state management, ORM, UI kit, dsb.) tanpa diminta eksplisit, walau menurut AI itu "lebih bagus".
+
+### 1.4. Perubahan Minimal
 Perubahan minimal untuk tujuan yang diminta. Jangan menulis ulang file secara total atau "merapikan" kode di luar scope permintaan, kecuali diminta refactor.
+
+### 1.5. Asumsi yang Wajar
 Jika ambiguous, pilih pendekatan paling konsisten dengan kode yang sudah ada, lalu sebutkan singkat asumsi yang diambil. Jangan berhenti hanya untuk bertanya kalau sebenarnya bisa jalan dengan asumsi wajar — tapi tanya kalau memang berisiko salah arah.
-2. Yang Wajib Dicek di Awal Setiap Project Baru
-Bahasa & framework utama (cek package.json / composer.json / requirements.txt / dsb).
-Struktur folder yang sudah ada (jangan bikin folder baru di luar pola tanpa alasan).
-Konvensi penamaan file & variabel yang dipakai (camelCase/snake_case, singular/plural, dsb).
-Ada tidaknya file config lint/format (.eslintrc, .prettierrc, pint.json, dsb) — ikuti aturan di sana.
-Cara menjalankan test yang sudah ada (kalau ada folder tests/), dan jalankan/ikuti pola test tersebut kalau menambah fitur penting.
-3. Larangan Tanpa Izin Eksplisit
-Jangan mengubah skema database yang sudah pernah dijalankan/dipakai — buat migration/perubahan baru, jangan edit yang lama.
-Jangan mengganti stack inti (frontend framework, database, auth system, dsb).
-Jangan menghapus kode/file yang terlihat "tidak dipakai" tanpa konfirmasi — bisa jadi masih dipakai di tempat lain.
-Jangan commit, tampilkan, atau hardcode secret/API key/credential. Selalu lewat file env yang sudah ada.
-Jangan menambah dependency baru (composer/npm/pip/dsb) kecuali benar-benar diperlukan untuk task yang diminta.
-Jangan mengubah logika bisnis inti (perhitungan, aturan validasi penting, alur pembayaran/otorisasi, dsb) tanpa menjelaskan dulu apa yang akan diubah dan kenapa.
+
+## 2. Yang Wajib Dicek di Awal Setiap Project Baru
+
+1. **Bahasa & framework utama** — cek `package.json` / `composer.json` / `requirements.txt`
+2. **Struktur folder yang sudah ada** — jangan bikin folder baru di luar pola tanpa alasan
+3. **Konvensi penamaan file & variabel** — camelCase/snake_case, singular/plural, dsb
+4. **File config lint/format** — `.eslintrc`, `.prettierrc`, `pint.json`, dsb — ikuti aturan di sana
+5. **Cara menjalankan test** — kalau ada folder `tests/`, jalankan/ikuti pola test tersebut kalau menambah fitur penting
+
+## 3. Larangan Tanpa Izin Eksplisit
+
+❌ **Jangan mengubah skema database** yang sudah pernah dijalankan/dipakai — buat migration/perubahan baru, jangan edit yang lama
+
+❌ **Jangan mengganti stack inti** — frontend framework, database, auth system, dsb
+
+❌ **Jangan menghapus kode/file** yang terlihat "tidak dipakai" tanpa konfirmasi — bisa jadi masih dipakai di tempat lain
+
+❌ **Jangan commit, tampilkan, atau hardcode secret/API key/credential** — selalu lewat file `.env` yang sudah ada
+
+❌ **Jangan menambah dependency baru** (composer/npm/pip/dsb) kecuali benar-benar diperlukan untuk task yang diminta
+
+❌ **Jangan mengubah logika bisnis inti** (perhitungan, aturan validasi penting, alur pembayaran/otorisasi, dsb) tanpa menjelaskan dulu apa yang akan diubah dan kenapa
 4. Alur Kerja saat Mengerjakan Task
 Pahami dulu file-file yang relevan dengan task (bukan langsung nulis kode).
 Kerjakan perubahan sekecil mungkin yang menyelesaikan task, mengikuti pola project.
@@ -31,6 +49,7 @@ Berikan file/kode yang langsung siap pakai, bukan penjelasan panjang, kecuali di
 Komentar/dokumentasi baru dalam kode: ikuti bahasa yang sudah dipakai di project tersebut (kalau campuran, ikuti mayoritas).
 Kalau menemukan bug atau potensi masalah di luar scope task yang diminta, sebutkan singkat tapi jangan langsung memperbaikinya tanpa diminta.
 6. Referensi Fungsi Folder & File Umum
+
 Gunakan tabel ini untuk tahu di mana harus meletakkan/mencari kode, dan jangan taruh logika di tempat yang salah (mis. logika bisnis di route, atau query database di view).
 
 A. Laravel (PHP)
@@ -60,6 +79,5 @@ types/	Definisi TypeScript (interface/type) yang dipakai di banyak tempat.
 public/	Asset statis yang diakses langsung (gambar, favicon, dll).
 styles/	File CSS/Tailwind config global.
 .env.local	Variabel rahasia untuk environment lokal — jangan pernah ditampilkan/di-commit.
-Catatan: kalau struktur project yang sedang dikerjakan berbeda dari referensi di atas, ikuti struktur yang sudah ada di project tersebut — tabel ini hanya patokan umum saat AI perlu tahu "harusnya taruh kode ini di mana" pada project baru yang masih kosong/standar.
 
-Catatan: file ini adalah aturan default lintas-project. Untuk aturan khusus satu project (stack spesifik, konvensi khusus, fitur AI tertentu, dsb), tambahkan CLAUDE.md terpisah di root project tersebut yang melengkapi/menimpa bagian yang relevan dari file ini.
+Catatan: kalau struktur project yang sedang dikerjakan berbeda dari referensi di atas, ikuti struktur yang sudah ada di project tersebut — tabel ini hanya patokan umum saat AI perlu tahu "harusnya taruh kode ini di mana" pada project baru yang masih kosong/standar.
