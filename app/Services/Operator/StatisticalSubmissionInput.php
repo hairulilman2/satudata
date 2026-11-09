@@ -3,6 +3,7 @@
 namespace App\Services\Operator;
 
 use App\Models\CollectionTask;
+use App\Models\DataMaster;
 use App\Support\SultengRegions;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -11,9 +12,13 @@ use Illuminate\Validation\ValidationException;
 class StatisticalSubmissionInput
 {
     private const METADATA_LABELS = [
-        'definition' => 'Definisi',
-        'producer' => 'Produsen Data',
+        'definition' => 'Deskripsi',
         'unit' => 'Satuan',
+        'producer' => 'Produsen Data',
+        'coverage' => 'Cakupan Wilayah',
+        'frequency' => 'Frekuensi Pembaruan',
+        'data_year' => 'Tahun Data',
+        'source' => 'Sumber Data',
     ];
 
     public function validationRules(
@@ -26,7 +31,11 @@ class StatisticalSubmissionInput
         bool $allowTableFileUpload = false,
         bool $sultengRegionListOnly = false,
     ): array {
-        $requiredMetadata = array_values(array_unique($requiredMetadata));
+        $requiredMetadata = array_values(array_unique([
+            ...DataMaster::SUBMISSION_REQUIRED_METADATA,
+            ...$requiredMetadata,
+        ]));
+        $requiredMetadata = array_values(array_diff($requiredMetadata, ['unit']));
         $rules = [
             'metadata' => ['nullable', 'array'],
             'metadata.proposal' => ['nullable', 'string', 'max:1000'],
@@ -40,6 +49,9 @@ class StatisticalSubmissionInput
                 'max:1000',
             ];
         }
+        $rules['metadata.coverage'][] = Rule::in(SultengRegions::metadataCoverageOptions());
+        $rules['metadata.frequency'][] = Rule::in(['Tahunan', 'Semesteran', 'Triwulanan']);
+        $rules['metadata.data_year'] = ['required', 'integer', 'between:1900,2100'];
 
         if ($requiredMetadata === []) {
             $rules['metadata'] = ['nullable', 'array'];

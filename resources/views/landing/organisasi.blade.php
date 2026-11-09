@@ -1152,11 +1152,13 @@ body.dark .site-footer{background:linear-gradient(135deg,#08132e 0%,#102750 100%
       <header class="opd-detail-header">
         @php
           $detailPhotoPath = $selectedOrganization->profilePhotoPath();
+          /** @var \Illuminate\Filesystem\FilesystemAdapter $publicDisk */
+          $publicDisk = Storage::disk('public');
         @endphp
         <span class="opd-detail-logo" aria-hidden="true">
           <img
             class="{{ $detailPhotoPath ? 'is-photo' : 'is-fallback' }}"
-            src="{{ $detailPhotoPath ? Storage::disk('public')->url($detailPhotoPath) : asset('image/logo-sulteng.png') }}"
+            src="{{ $detailPhotoPath ? $publicDisk->url($detailPhotoPath) : asset('image/logo-sulteng.png') }}"
             alt=""
           >
         </span>
@@ -1334,11 +1336,13 @@ body.dark .site-footer{background:linear-gradient(135deg,#08132e 0%,#102750 100%
           <div class="org-header">
             @php
               $cardPhotoPath = $organization->profilePhotoPath();
+              /** @var \Illuminate\Filesystem\FilesystemAdapter $publicDisk */
+              $publicDisk = Storage::disk('public');
             @endphp
             <div class="org-icon">
               <img
                 class="{{ $cardPhotoPath ? 'is-photo' : 'is-fallback' }}"
-                src="{{ $cardPhotoPath ? Storage::disk('public')->url($cardPhotoPath) : asset('image/logo-sulteng.png') }}"
+                src="{{ $cardPhotoPath ? $publicDisk->url($cardPhotoPath) : asset('image/logo-sulteng.png') }}"
                 alt=""
               >
             </div>

@@ -27,7 +27,10 @@ it('sends an operator to profile completion on the first login', function (): vo
         ->assertOk()
         ->assertSee('Lengkapi profil dan deskripsi OPD Anda')
         ->assertSee('Deskripsi Profil / OPD')
+        ->assertDontSee('Nama Operator')
+        ->assertDontSee('name="name"', false)
         ->assertSee('name="organization_category"', false)
+        ->assertSee('id="phone" name="phone" type="text" inputmode="numeric" pattern="[0-9]*"', false)
         ->assertSee('Organisasi')
         ->assertSee('Pemerintahan')
         ->assertSee('Sekretariat')
@@ -38,7 +41,8 @@ it('sends an operator to profile completion on the first login', function (): vo
         ->assertSee('Website (Opsional)')
         ->assertDontSee('Jenis OPD')
         ->assertDontSee('name="current_password"', false)
-        ->assertSee('name="new_password_confirmation"', false);
+        ->assertSee('name="new_password_confirmation"', false)
+        ->assertSee('.profile-submit:disabled{background:#aebbd0;color:#f5f7fb;cursor:not-allowed;opacity:.8;}', false);
 });
 
 it('keeps an operator with an incomplete profile on the profile page', function (): void {
@@ -65,9 +69,10 @@ it('saves the operator description and unlocks the portal', function (): void {
         'profile_description' => null,
         'profile_completed_at' => null,
     ]);
+    $originalName = $operator->name;
 
     $this->actingAs($operator)->put(route('operator.profile.update'), [
-        'name' => 'Operator Statistik',
+        'organization_name' => 'Dinas Statistik',
         'email' => $operator->email,
         'profile_description' => 'Mengelola dan memvalidasi data statistik OPD.',
         'organization_category' => 'Pemerintahan',
@@ -75,12 +80,12 @@ it('saves the operator description and unlocks the portal', function (): void {
         'address' => 'Jl. Statistik No. 1, Palu',
         'website' => 'https://statistik.example.test',
         'organization_email' => 'kontak@statistik.example.test',
-        'phone' => '+62 812 3456 7890',
+        'phone' => '6281234567890',
     ])->assertRedirect(route('operator.dashboard'))
         ->assertSessionHas('status', 'Profil berhasil disimpan.');
 
     $operator->refresh();
-    expect($operator->name)->toBe('Operator Statistik')
+    expect($operator->name)->toBe($originalName)
         ->and($operator->profile_description)->toBe('Mengelola dan memvalidasi data statistik OPD.')
         ->and($operator->profile_completed_at)->not->toBeNull();
 
@@ -92,7 +97,7 @@ it('saves the operator description and unlocks the portal', function (): void {
         'address' => 'Jl. Statistik No. 1, Palu',
         'website' => 'https://statistik.example.test',
         'organization_email' => 'kontak@statistik.example.test',
-        'phone' => '+62 812 3456 7890',
+        'phone' => '6281234567890',
     ]);
 
     $this->get(route('organisasi'))
@@ -104,6 +109,40 @@ it('saves the operator description and unlocks the portal', function (): void {
     $this->get(route('operator.dashboard'))
         ->assertOk()
         ->assertSee('Dashboard Staf / Operator');
+});
+
+it('allows an operator to update the full OPD name instead of its abbreviation', function (): void {
+    $organization = Organization::query()->create([
+        'code' => 'OPD-001',
+        'name' => 'Diskomfo',
+        'alias' => 'Diskomfo',
+    ]);
+    $operator = User::factory()->create([
+        'role' => 'operator',
+        'organization_id' => $organization->id,
+    ]);
+    $originalName = $operator->name;
+
+    $this->actingAs($operator)
+        ->get(route('operator.profile.edit'))
+        ->assertOk()
+        ->assertSee('Nama Lengkap Satuan')
+        ->assertDontSee('Nama Operator')
+        ->assertSee('value="DISKOMFO"', false);
+
+    $this->put(route('operator.profile.update'), [
+        'organization_name' => 'Dinas Komunikasi dan Informatika Provinsi Sulawesi Tengah',
+        'email' => $operator->email,
+        'profile_description' => 'Mengelola data statistik perangkat daerah.',
+    ])
+        ->assertRedirect(route('operator.profile.edit'))
+        ->assertSessionHas('status', 'Profil berhasil diperbarui.');
+
+    $this->assertDatabaseHas('organizations', [
+        'id' => $organization->id,
+        'name' => 'DINAS KOMUNIKASI DAN INFORMATIKA PROVINSI SULAWESI TENGAH',
+    ]);
+    expect($operator->fresh()->name)->toBe($originalName);
 });
 
 it('saves the operator profile without a website', function (): void {
@@ -122,6 +161,7 @@ it('saves the operator profile without a website', function (): void {
 
     $this->actingAs($operator)->put(route('operator.profile.update'), [
         'name' => $operator->name,
+        'organization_name' => 'Dinas Statistik',
         'email' => $operator->email,
         'profile_description' => 'Deskripsi OPD tanpa website.',
         'website' => '',
@@ -146,6 +186,53 @@ it('rejects organization categories outside the allowed list', function (): void
         'organization_category' => 'Badan',
     ])->assertSessionHasErrors([
         'organization_category' => 'Kategori OPD tidak valid.',
+    ]);
+});
+
+it('rejects non-numeric characters in the OPD phone number', function (): void {
+    $organization = Organization::query()->create([
+        'code' => 'OPD-003',
+        'name' => 'Dinas Statistik',
+    ]);
+    $operator = User::factory()->create([
+        'role' => 'operator',
+        'organization_id' => $organization->id,
+        'profile_description' => 'Profil OPD',
+        'profile_completed_at' => now(),
+    ]);
+
+    $response = $this->actingAs($operator)->put(route('operator.profile.update'), [
+        'email' => $operator->email,
+        'profile_description' => $operator->profile_description,
+        'phone' => 'nomor-telepon',
+    ]);
+
+    $response->assertSessionHasErrors([
+        'phone' => 'Telepon OPD hanya boleh berisi angka.',
+    ]);
+});
+
+it('saves an OPD phone number containing only digits', function (): void {
+    $organization = Organization::query()->create([
+        'code' => 'OPD-004',
+        'name' => 'Dinas Statistik',
+    ]);
+    $operator = User::factory()->create([
+        'role' => 'operator',
+        'organization_id' => $organization->id,
+        'profile_description' => 'Profil OPD',
+        'profile_completed_at' => now(),
+    ]);
+
+    $this->actingAs($operator)->put(route('operator.profile.update'), [
+        'email' => $operator->email,
+        'profile_description' => $operator->profile_description,
+        'phone' => '081234567890',
+    ])->assertRedirect(route('operator.profile.edit'));
+
+    $this->assertDatabaseHas('organizations', [
+        'id' => $organization->id,
+        'phone' => '081234567890',
     ]);
 });
 

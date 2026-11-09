@@ -65,18 +65,20 @@ it('shows published dataset counts for each Sulawesi Tengah region', function ()
     $addIndicator('Data internal', 'shared', StatisticalSubmission::STATUS_APPROVED, [
         ['region' => 'Kota Palu', 'value' => 25],
     ]);
+    $addIndicator('Data dikecualikan', 'excluded', StatisticalSubmission::STATUS_APPROVED, []);
+
     $this->get(route('dashboard'))
         ->assertOk()
-        ->assertViewHas('totalDataset', 5)
+        ->assertViewHas('totalDataset', 7)
         ->assertViewHas('totalOrganisasi', 1)
         ->assertViewHas('totalPengunjung', 0)
         ->assertViewHas('datasetCountsByRegion', fn (array $counts): bool => $counts['banggai'] === 2
-            && $counts['palu'] === 1
+            && $counts['palu'] === 2
             && $counts['donggala'] === 0)
         ->assertViewHas('recentDatasets', fn ($datasets): bool => $datasets->count() === 4
-            && $datasets->total() === 5
+            && $datasets->total() === 7
             && $datasets->currentPage() === 1)
-        ->assertSee('<span>5 Dataset</span>', false)
+        ->assertSee('<span>7 Dataset</span>', false)
         ->assertSee('Standar Data')
         ->assertSee('Metadata Baku')
         ->assertSee('Interoperabilitas')
@@ -84,14 +86,14 @@ it('shows published dataset counts for each Sulawesi Tengah region', function ()
         ->assertSee('id="backToTop"', false)
         ->assertSee('aria-label="Kembali ke atas"', false)
         ->assertDontSee('onclick="window.scrollTo', false)
-        ->assertSee('dari 5 dataset terbaru');
+        ->assertSee('dari 7 dataset terbaru');
 
     $this->get(route('dashboard', ['dataset_page' => 2]))
         ->assertOk()
-        ->assertViewHas('recentDatasets', fn ($datasets): bool => $datasets->count() === 1
-            && $datasets->total() === 5
+        ->assertViewHas('recentDatasets', fn ($datasets): bool => $datasets->count() === 3
+            && $datasets->total() === 7
             && $datasets->currentPage() === 2)
-        ->assertSee('dari 5 dataset terbaru');
+        ->assertSee('dari 7 dataset terbaru');
 
     $this->get(route('dashboard', ['dataset_page' => 99]))
         ->assertOk()
@@ -143,7 +145,7 @@ it('plots published datasets by month and counts public dataset detail views', f
     $this->get(route('dataset.show', $currentDataset))
         ->assertOk();
     $this->get(route('dataset.show', DataMaster::query()->where('access_level', 'shared')->first()))
-        ->assertNotFound();
+        ->assertOk();
 
     $this->get(route('dashboard'))
         ->assertOk()
@@ -154,7 +156,7 @@ it('plots published datasets by month and counts public dataset detail views', f
 
             return $statistics[$currentYear]['datasets'][$currentMonthIndex] === 2
                 && $statistics[$currentYear]['views'][$currentMonthIndex] === 1
-                && $statistics[$previousYear]['datasets'][0] === 1;
+                && $statistics[$previousYear]['datasets'][0] === 2;
         })
         ->assertSee('id="statsYear"', false)
         ->assertSee('id="datasetMonthlyChart"', false)

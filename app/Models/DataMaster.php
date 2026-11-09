@@ -14,6 +14,10 @@ class DataMaster extends Model
 {
     use HasFactory;
 
+    public const METADATA_KEYS = ['producer'];
+
+    public const SUBMISSION_REQUIRED_METADATA = ['definition', 'coverage', 'frequency', 'data_year', 'source'];
+
     protected $fillable = [
         'code',
         'name',
@@ -72,14 +76,23 @@ class DataMaster extends Model
         }
 
         return $query->where(function (Builder $query) use ($user): void {
-            $query->whereIn('access_level', ['public', 'shared']);
+            $query->where('access_level', 'public')
+                ->orWhere(function (Builder $query) use ($user): void {
+                    $query->where('access_level', 'shared')
+                        ->where(function (Builder $query) use ($user): void {
+                            $query->whereDoesntHave('assignedOrganizations');
+
+                            if ($user->role === 'operator' && $user->organization_id !== null) {
+                                $query->orWhereHas('assignedOrganizations', fn (Builder $organizationQuery) => $organizationQuery
+                                    ->whereKey($user->organization_id));
+                            }
+                        });
+                });
 
             if ($user->role === 'operator' && $user->organization_id !== null) {
-                $query->orWhere(function (Builder $query) use ($user): void {
-                    $query->where('access_level', 'excluded')
-                        ->whereHas('assignedOrganizations', fn (Builder $organizationQuery) => $organizationQuery
-                            ->whereKey($user->organization_id));
-                });
+                $query->orWhere(fn (Builder $query) => $query
+                    ->where('access_level', 'excluded')
+                    ->where('organization_id', $user->organization_id));
             }
         });
     }

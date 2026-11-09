@@ -1,19 +1,12 @@
-<<<<<<< HEAD
 /vendor/
 /node_modules/
 /.env
 /.env.*
 !/.env.example
-.agents
-.ai
-/CLAUDE.md
-/agent.md
-/claude.md
 gitignore
 /bootstrap/cache/*.php
 /storage/framework/views/*
 /storage/logs/*.lo
-=======
 *.log
 .DS_Store
 .env
@@ -46,8 +39,3 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
-CLAUDE.md
-AGENT.md
-/agents
-/ski
->>>>>>> test

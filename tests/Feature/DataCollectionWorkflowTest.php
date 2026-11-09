@@ -77,12 +77,13 @@ it('creates a data master and issues one collection task to the selected organiz
             'organization_id' => $organization->id,
             'access_level' => 'public',
             'type' => 'indicator_table',
-            'required_metadata' => ['definition', 'producer', 'unit'],
+            'metadata_required' => '1',
             'default_region' => 'Kabupaten Banggai',
         ])
         ->assertRedirect(route('admin.data-masters.index'));
 
     $dataMaster = DataMaster::query()->firstOrFail();
+    expect($dataMaster->required_metadata)->toBe(['definition', 'producer', 'unit']);
 
     $this->assertDatabaseHas('data_masters', [
         'id' => $dataMaster->id,

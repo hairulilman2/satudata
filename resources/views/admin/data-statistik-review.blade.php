@@ -170,11 +170,20 @@
         </section>
 
         <section class="admin-review-panel" id="admin-review-panel-1" role="tabpanel" aria-labelledby="admin-review-tab-1" data-review-panel="1" hidden>
-          <p class="admin-review-callout">Periksa metadata yang disampaikan OPD. Metadata membantu menjelaskan definisi, produsen, dan satuan dari data.</p>
+          <p class="admin-review-callout">Periksa deskripsi, cakupan wilayah, frekuensi, tahun data, dan sumber data yang disampaikan OPD.</p>
           <div class="admin-review-table-wrap">
             <table class="admin-review-metadata">
               <tbody>
-                @foreach (['definition' => 'Definisi', 'producer' => 'Produsen', 'unit' => 'Satuan', 'proposal' => 'Usulan OPD'] as $key => $label)
+                @foreach ([
+                  'definition' => 'Deskripsi',
+                  'unit' => 'Satuan',
+                  'producer' => 'Produsen Data',
+                  'coverage' => 'Cakupan Wilayah',
+                  'frequency' => 'Frekuensi Pembaruan',
+                  'data_year' => 'Tahun Data',
+                  'source' => 'Sumber Data',
+                  'proposal' => 'Usulan OPD',
+                ] as $key => $label)
                   @if (!empty($submission->metadata[$key]))
                     <tr><th scope="row">{{ $label }}</th><td>{{ $submission->metadata[$key] }}</td></tr>
                   @endif
@@ -192,7 +201,7 @@
           @endif
           <div class="admin-review-field">
             <label for="admin-review-metadata-note">Catatan koreksi metadata (isi jika perlu revisi)</label>
-            <textarea id="admin-review-metadata-note" name="revision_notes[metadata]" maxlength="2000" placeholder="Catatan untuk definisi, produsen, satuan, atau usulan metadata">{{ old('revision_notes.metadata') }}</textarea>
+            <textarea id="admin-review-metadata-note" name="revision_notes[metadata]" maxlength="2000" placeholder="Catatan untuk deskripsi, cakupan, frekuensi, tahun data, sumber, atau metadata lainnya">{{ old('revision_notes.metadata') }}</textarea>
             @error('revision_notes.metadata') <span class="admin-review-error" role="alert">{{ $message }}</span> @enderror
           </div>
           <div class="admin-review-actions">
@@ -287,15 +296,21 @@
             @if ($dataMaster->access_level === 'public')
               Jika diterima, data dapat ditayangkan di Portal Publik.
             @elseif ($dataMaster->access_level === 'shared')
-              Jika diterima, data tersedia sesuai hak akses Bagi Pakai.
+              Jika diterima, data belum dipublikasikan. Admin dapat mempublikasikannya secara manual untuk OPD yang berhak.
             @else
-              Jika diterima, data tetap dibatasi dan tidak ditayangkan di Portal Publik.
+              Jika diterima, data belum dipublikasikan. Admin dapat mengatur publikasi secara manual; data tidak ditayangkan di Portal Publik.
             @endif
           </p>
           @if ($submission->review_note)
             <p class="admin-review-subnote"><strong>Catatan tinjauan sebelumnya:</strong> {{ $submission->review_note }}</p>
           @endif
           @if ($submission->isPendingReview())
+            @if ($dataMaster->access_level !== 'public')
+              <label class="admin-review-callout">
+                <input type="checkbox" name="publish_after_approval" value="1" @checked(old('publish_after_approval'))>
+                Publikasikan setelah disetujui sesuai hak akses {{ $dataMaster->access_level === 'shared' ? 'Bagi Pakai' : 'Dikecualikan' }}.
+              </label>
+            @endif
             <div class="admin-review-field">
               <label for="admin-review-final-note">Catatan untuk OPD jika dikembalikan</label>
               <textarea id="admin-review-final-note" name="review_note" maxlength="2000" placeholder="Isi catatan bila data dikembalikan untuk revisi">{{ old('review_note') }}</textarea>

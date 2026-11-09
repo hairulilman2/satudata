@@ -87,20 +87,9 @@ class AdminDataMasterController extends Controller
             'category_id' => ['required', 'integer', Rule::exists('categories', 'id')],
             'organization_id' => ['required', 'integer', Rule::exists('organizations', 'id')],
             'access_level' => ['required', Rule::in(['public', 'shared', 'excluded'])],
-            'assigned_organization_ids' => [
-                'exclude_unless:access_level,excluded',
-                'required',
-                'array',
-                'min:1',
-            ],
-            'assigned_organization_ids.*' => [
-                'integer',
-                'distinct',
-                Rule::exists('organizations', 'id'),
-            ],
+            ...$this->assignedOrganizationValidationRules($request),
             'type' => ['required', Rule::in(['indicator_table', 'attachment'])],
-            'required_metadata' => ['nullable', 'array'],
-            'required_metadata.*' => ['string', Rule::in(['definition', 'producer', 'unit'])],
+            'metadata_required' => ['nullable', 'boolean'],
             'default_region' => ['nullable', Rule::in(SultengRegions::NAMES)],
             'table_columns' => ['nullable', 'string', 'max:2000'],
             'table_file' => ['prohibited_unless:type,attachment', 'nullable', 'file', 'extensions:csv,xlsx', 'max:10240'],
@@ -119,11 +108,13 @@ class AdminDataMasterController extends Controller
 
         DB::transaction(function () use ($validated, $tableColumns, $request): void {
             $organization = Organization::query()->findOrFail($validated['organization_id']);
-            $assignedOrganizationIds = $validated['assigned_organization_ids'] ?? [];
+            $assignedOrganizationIds = $this->normalizeAssignedOrganizationIds($validated['assigned_organization_ids'] ?? []);
             unset($validated['assigned_organization_ids']);
             $dataMaster = DataMaster::query()->create([
                 ...$validated,
-                'required_metadata' => $validated['required_metadata'] ?? [],
+                'required_metadata' => ($validated['metadata_required'] ?? false)
+                    ? DataMaster::METADATA_KEYS
+                    : [],
                 'table_columns' => $tableColumns,
             ]);
             $dataMaster->assignedOrganizations()->sync($assignedOrganizationIds);
@@ -147,20 +138,9 @@ class AdminDataMasterController extends Controller
             'category_id' => ['required', 'integer', Rule::exists('categories', 'id')],
             'organization_id' => ['required', 'integer', Rule::exists('organizations', 'id')],
             'access_level' => ['required', Rule::in(['public', 'shared', 'excluded'])],
-            'assigned_organization_ids' => [
-                'exclude_unless:access_level,excluded',
-                'required',
-                'array',
-                'min:1',
-            ],
-            'assigned_organization_ids.*' => [
-                'integer',
-                'distinct',
-                Rule::exists('organizations', 'id'),
-            ],
+            ...$this->assignedOrganizationValidationRules($request),
             'type' => ['required', Rule::in(['indicator_table', 'attachment'])],
-            'required_metadata' => ['nullable', 'array'],
-            'required_metadata.*' => ['string', Rule::in(['definition', 'producer', 'unit'])],
+            'metadata_required' => ['nullable', 'boolean'],
             'default_region' => ['nullable', Rule::in(SultengRegions::NAMES)],
             'table_columns' => ['nullable', 'string', 'max:2000'],
             'table_file' => ['prohibited_unless:type,attachment', 'nullable', 'file', 'extensions:csv,xlsx', 'max:10240'],
@@ -187,11 +167,13 @@ class AdminDataMasterController extends Controller
 
         DB::transaction(function () use ($dataMaster, $validated, $tableColumns, $request): void {
             $organization = Organization::query()->findOrFail($validated['organization_id']);
-            $assignedOrganizationIds = $validated['assigned_organization_ids'] ?? [];
+            $assignedOrganizationIds = $this->normalizeAssignedOrganizationIds($validated['assigned_organization_ids'] ?? []);
             unset($validated['assigned_organization_ids']);
             $dataMaster->update([
                 ...$validated,
-                'required_metadata' => $validated['required_metadata'] ?? [],
+                'required_metadata' => array_key_exists('metadata_required', $validated)
+                    ? ($validated['metadata_required'] ? DataMaster::METADATA_KEYS : [])
+                    : ($dataMaster->required_metadata ?? []),
                 'table_columns' => $tableColumns,
             ]);
             $dataMaster->assignedOrganizations()->sync($assignedOrganizationIds);
@@ -260,7 +242,7 @@ class AdminDataMasterController extends Controller
 
     public function updateAssignments(Request $request, DataMaster $dataMaster): RedirectResponse
     {
-        abort_unless($dataMaster->access_level === 'excluded', 404);
+        abort_unless($dataMaster->access_level === 'shared', 404);
 
         $validated = $request->validateWithBag('assignments', [
             'assigned_organization_ids' => ['required', 'array', 'min:1'],
@@ -274,6 +256,45 @@ class AdminDataMasterController extends Controller
 
         DB::transaction(fn () => $dataMaster->assignedOrganizations()->sync($validated['assigned_organization_ids']));
 
-        return to_route('admin.data-masters.index')->with('status', 'OPD yang ditugaskan berhasil diperbarui.');
+        return to_route('admin.data-masters.index')->with('status', 'OPD penerima akses bagi pakai berhasil diperbarui.');
+    }
+
+    private function assignedOrganizationValidationRules(Request $request): array
+    {
+        $allowedOrganizationIds = $request->input('access_level') === 'shared'
+            ? Organization::query()->pluck('id')->all()
+            : [];
+        if ($request->input('access_level') === 'shared') {
+            $allowedOrganizationIds[] = 'all';
+        }
+
+        return [
+            'assigned_organization_ids' => [
+                'exclude_unless:access_level,shared',
+                'required',
+                'array',
+                'min:1',
+                function (string $attribute, mixed $value, \Closure $fail) use ($request): void {
+                    if ($request->input('access_level') === 'shared'
+                        && is_array($value)
+                        && in_array('all', $value, true)
+                        && count($value) > 1) {
+                        $fail('Pilih Semua OPD atau OPD tertentu, bukan keduanya.');
+                    }
+                },
+            ],
+            'assigned_organization_ids.*' => [
+                'exclude_unless:access_level,shared',
+                'distinct',
+                Rule::in($allowedOrganizationIds),
+            ],
+        ];
+    }
+
+    private function normalizeAssignedOrganizationIds(array $assignedOrganizationIds): array
+    {
+        return in_array('all', $assignedOrganizationIds, true)
+            ? []
+            : $assignedOrganizationIds;
     }
 }

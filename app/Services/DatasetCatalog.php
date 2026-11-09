@@ -5,26 +5,37 @@ namespace App\Services;
 use App\Models\StatisticalSubmission;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 
 class DatasetCatalog
 {
-    public function indicators(?User $user, ?int $dataMasterId = null, ?int $organizationId = null): Collection
+    public function indicators(
+        ?User $user,
+        ?int $dataMasterId = null,
+        ?int $organizationId = null,
+        bool $includePublishedRestrictedAccess = false,
+    ): Collection
     {
         $submissions = StatisticalSubmission::query()
             ->where('status', StatisticalSubmission::STATUS_APPROVED)
             ->whereNotNull('published_at')
             ->whereNotNull('table_data')
             ->whereHas('collectionTask.collectionPeriod.dataMaster', fn (Builder $query) => $query
-                ->visibleTo($user)
+                ->when(! $includePublishedRestrictedAccess, fn (Builder $query) => $query->visibleTo($user))
                 ->where('type', 'indicator_table')
                 ->when($dataMasterId !== null, fn (Builder $query) => $query->whereKey($dataMasterId))
                 ->when($organizationId !== null, fn (Builder $query) => $query
                     ->where('organization_id', $organizationId)
-                    ->where('access_level', 'public')))
+                    ->when(! $includePublishedRestrictedAccess, fn (Builder $query) => $query->where('access_level', 'public'))))
             ->with([
                 'collectionTask.collectionPeriod.dataMaster.category',
                 'collectionTask.collectionPeriod.dataMaster.organization',
+                'collectionTask.collectionPeriod.dataMaster.organization.users' => fn (HasMany $query) => $query
+                    ->whereNotNull('profile_photo_path')
+                    ->where('profile_photo_path', '!=', '')
+                    ->select(['id', 'organization_id', 'profile_photo_path'])
+                    ->orderBy('id'),
             ])
             ->orderByDesc('submitted_at')
             ->get();
@@ -165,9 +176,23 @@ class DatasetCatalog
             'access_level' => $dataMaster->access_level,
             'category' => $dataMaster->category?->name,
             'organization' => $dataMaster->organization->name,
+            'organization_logo' => $dataMaster->organization->profilePhotoPath(),
             'description' => $latestSubmission->metadata['definition'] ?? null,
-            'year' => $latestSubmission->collectionTask->collectionPeriod->starts_on->format('Y'),
+            'year' => $latestSubmission->metadata['data_year']
+                ?? $latestSubmission->collectionTask->collectionPeriod->starts_on->format('Y'),
+            'coverage' => $latestSubmission->metadata['coverage'] ?? $dataMaster->default_region,
+            'frequency' => $latestSubmission->metadata['frequency']
+                ?? [
+                    'year' => 'Tahunan',
+                    'month' => 'Bulanan',
+                    'quarter' => 'Triwulanan',
+                    'semester' => 'Semesteran',
+                ][$dataMaster->column_format] ?? null,
+            'source' => $latestSubmission->metadata['source'] ?? $dataMaster->organization->name,
             'published_at' => $latestSubmission->published_at->toIso8601String(),
+            'created_at' => $dataMaster->created_at,
+            'updated_at' => $latestSubmission->published_at,
+            'author' => $latestSubmission->metadata['producer'] ?? $dataMaster->organization->name,
             'period' => $latestSubmission->table_data['period']
                 ?? $latestSubmission->collectionTask->collectionPeriod->name,
             'chart_type' => $chartType,

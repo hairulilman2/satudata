@@ -85,6 +85,22 @@
     .sd-category { padding: 8px 14px; border: 1px solid var(--line); border-top: 0; background: #fff; }
     .sd-category span { display: inline-flex; padding: 5px 8px; border: 1px solid #d9e0e9; border-radius: 4px; color: #344054; font-size: 11px; }
     .sd-card { overflow: hidden; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 7px 7px; background: #fff; }
+    .sd-metadata-layout { display: grid; grid-template-columns: minmax(280px, .95fr) minmax(0, 1.9fr); gap: 24px; margin: 16px 0; padding: 24px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+    .sd-dataset-profile { display: flex; flex-direction: column; align-items: center; padding: 24px; border: 1px solid var(--line); border-radius: 10px; text-align: center; }
+    .sd-profile-logo { display: grid; width: 82px; height: 82px; place-items: center; margin-bottom: 16px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
+    .sd-profile-logo img { width: 58px; height: 58px; object-fit: contain; }
+    .sd-profile-title { margin: 0; color: #17243a; font-size: 15px; font-weight: 800; line-height: 1.45; }
+    .sd-profile-category { margin-top: 7px; padding: 4px 10px; border-radius: 7px; background: #eaf1ff; color: #174b9a; font-size: 10px; font-weight: 700; }
+    .sd-profile-description { margin: 17px 0; color: var(--muted); font-size: 11px; line-height: 1.65; }
+    .sd-profile-facts { width: 100%; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); }
+    .sd-profile-fact { display: flex; justify-content: space-between; gap: 14px; padding: 7px 0; text-align: left; }
+    .sd-profile-fact dt { color: var(--muted); font-size: 10px; }
+    .sd-profile-fact dd { margin: 0; color: #17243a; font-size: 10px; font-weight: 700; text-align: right; }
+    .sd-metadata-panels { display: grid; align-content: start; gap: 16px; min-width: 0; }
+    .sd-info-heading { display: flex; align-items: center; gap: 9px; margin: 0; color: #174b9a; font-size: 13px; font-weight: 800; }
+    .sd-info-heading svg { width: 16px; height: 16px; flex: 0 0 16px; }
+    .sd-info-section .sd-metadata-header { min-height: 60px; }
+    .sd-information-list { display: block; margin: 0; padding: 0 20px; }
     .sd-tabs { display: flex; gap: 8px; padding: 0 12px; border-bottom: 1px solid var(--line); background: #fbfcfe; }
     .sd-tab { display: inline-flex; align-items: center; gap: 6px; padding: 11px 8px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #59677c; font-size: 11px; font-weight: 700; cursor: pointer; }
     .sd-tab[aria-selected="true"] { border-bottom-color: var(--blue); color: var(--blue); }
@@ -123,10 +139,15 @@
     .sd-legend i { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; }
     .sd-dictionary { margin-top: 16px; }
     .sd-dictionary h3 { margin-bottom: 9px; }
-    .sd-metadata { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 0; }
-    .sd-meta-item { padding: 11px; border: 1px solid var(--line); border-radius: 5px; }
-    .sd-meta-item dt { margin-bottom: 5px; color: var(--muted); font-size: 10px; font-weight: 700; text-transform: uppercase; }
-    .sd-meta-item dd { margin: 0; font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+    .sd-metadata-card { overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: #fff; box-shadow: 0 1px 2px #102a4c12; }
+    .sd-metadata-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--line); background: #f8faff; }
+    .sd-metadata-export { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 0 11px; border: 1px solid #e8edf5; border-radius: 6px; background: #fff; color: #344054; font-size: 10px; font-weight: 700; white-space: nowrap; }
+    .sd-metadata-export:hover { background: #eff5ff; color: var(--blue); }
+    .sd-metadata-export svg { width: 14px; height: 14px; }
+    .sd-meta-item { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 10px 0; border-bottom: 1px solid #edf1f6; }
+    .sd-meta-item:last-child { border-bottom: 0; }
+    .sd-meta-item dt { flex: 0 0 35%; color: var(--muted); font-size: 11px; font-weight: 500; }
+    .sd-meta-item dd { max-width: 65%; margin: 0; color: #17243a; font-size: 11px; font-weight: 650; line-height: 1.5; text-align: right; overflow-wrap: anywhere; }
     .sd-footer { padding: 22px 0 12px; background: #0847a8; color: #eaf2ff; }
     .sd-footer-grid { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 20px; }
     .sd-footer-brand { display: flex; align-items: center; gap: 8px; }
@@ -138,7 +159,13 @@
     .sd-footer-column p, .sd-footer-column a { display: block; margin: 5px 0; color: #d9e7ff; font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
     .sd-footer-bottom { display: flex; justify-content: space-between; gap: 12px; margin-top: 18px; padding-top: 11px; border-top: 1px solid #ffffff3b; color: #d9e7ff; font-size: 9px; }
     body.dark .dataset-detail { background: #0b1220; color: #e7ecf5; }
-    body.dark .sd-summary, body.dark .sd-category, body.dark .sd-card, body.dark .sd-chart-box, body.dark .sd-filters, body.dark .sd-meta-item { background: #111c2c; border-color: #26354b; color: #e7ecf5; }
+    body.dark .sd-summary, body.dark .sd-category, body.dark .sd-card, body.dark .sd-chart-box, body.dark .sd-filters, body.dark .sd-metadata-card, body.dark .sd-metadata-layout, body.dark .sd-dataset-profile { background: #111c2c; border-color: #26354b; color: #e7ecf5; }
+    body.dark .sd-metadata-header { background: #0f1929; border-color: #26354b; }
+    body.dark .sd-metadata-export { background: #111c2c; border-color: #35445a; color: #e7ecf5; }
+    body.dark .sd-meta-item { border-color: #26354b; }
+    body.dark .sd-meta-item dd, body.dark .sd-profile-title, body.dark .sd-profile-fact dd { color: #e7ecf5; }
+    body.dark .sd-profile-logo { background: #0f1929; border-color: #26354b; }
+    body.dark .sd-profile-category { background: #17345a; color: #9bc8ff; }
     body.dark .sd-tabs { background: #0f1929; border-color: #26354b; }
     body.dark .sd-tab { color: #aab6cc; }
     body.dark .sd-tab[aria-selected="true"] { color: #9bc8ff; }
@@ -154,6 +181,8 @@
         .sd-hero p { font-size: 11px; }
         .sd-hero-photo { width: 44%; }
         .sd-titlebar { align-items: flex-start; flex-direction: column; }
+        .sd-metadata-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 14px; }
+        .sd-dataset-profile { padding: 18px; }
         .sd-chart-layout { grid-template-columns: minmax(0, 1fr); }
         .sd-filters { order: -1; }
         .sd-filter-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -171,7 +200,11 @@
         .sd-tab { padding: 10px 5px; font-size: 10px; }
         .sd-panel { padding: 9px; }
         .sd-chart { height: 230px; }
-        .sd-metadata { grid-template-columns: 1fr; }
+        .sd-metadata-header { padding: 12px; }
+        .sd-information-list { padding-inline: 12px; }
+        .sd-meta-item { gap: 12px; }
+        .sd-meta-item dt { flex-basis: 40%; }
+        .sd-meta-item dd { max-width: 60%; }
         .sd-footer-grid { gap: 14px; }
         .sd-footer-bottom { flex-direction: column; }
     }
@@ -212,7 +245,7 @@
         <section aria-label="Informasi dataset">
             <div class="sd-summary">
                 <div class="sd-owner">
-                    <img src="{{ asset('image/logo-sulteng.png') }}" alt="">
+                    <img src="{{ !empty($indicator['organization_logo']) ? Storage::disk('public')->url($indicator['organization_logo']) : asset('image/logo-sulteng.png') }}" alt="">
                     <span>{{ $indicator['organization'] }}</span>
                 </div>
                 <div class="sd-actions">
@@ -345,28 +378,98 @@
             </section>
 
             <section class="sd-panel" role="tabpanel" id="sd-panel-metadata" aria-labelledby="sd-tab-metadata" hidden>
-                <h3>Metadata Dataset</h3>
-                <dl class="sd-metadata">
-                    <div class="sd-meta-item"><dt>Nama Dataset</dt><dd>{{ $indicator['name'] }}</dd></div>
-                    <div class="sd-meta-item"><dt>Organisasi</dt><dd>{{ $indicator['organization'] }}</dd></div>
-                    <div class="sd-meta-item"><dt>Periode Data</dt><dd>{{ $indicator['period'] }}</dd></div>
-                    <div class="sd-meta-item"><dt>Tahun</dt><dd>{{ $indicator['year'] }}</dd></div>
-                    @foreach (($indicator['metadata'] ?? []) as $key => $value)
-                        @if (is_scalar($value) && trim((string) $value) !== '')
-                            <div class="sd-meta-item">
-                                <dt>{{ ucwords(str_replace(['_', '-'], ' ', $key)) }}</dt>
-                                <dd>{{ $value }}</dd>
+                <div class="sd-metadata-layout" aria-label="Metadata dataset">
+                    <div class="sd-dataset-profile">
+                        <div class="sd-profile-logo">
+                            <img src="{{ !empty($indicator['organization_logo']) ? Storage::disk('public')->url($indicator['organization_logo']) : asset('image/logo-sulteng.png') }}" alt="Logo {{ $indicator['organization'] }}">
+                        </div>
+                        <h2 class="sd-profile-title">{{ $indicator['organization'] }}</h2>
+                        <span class="sd-profile-category">{{ $indicator['category'] ?: 'OPD' }}</span>
+                        <p class="sd-profile-description">{{ $indicator['description'] ?: 'Dataset '.$indicator['name'].' untuk periode '.$indicator['period'].'.' }}</p>
+                        <dl class="sd-profile-facts">
+                            <div class="sd-profile-fact"><dt>Cakupan Wilayah</dt><dd>{{ $indicator['coverage'] ?: '—' }}</dd></div>
+                            <div class="sd-profile-fact"><dt>Frekuensi</dt><dd>{{ $indicator['frequency'] ?: '—' }}</dd></div>
+                        </dl>
+                    </div>
+
+                    <div class="sd-metadata-panels">
+                        <section class="sd-metadata-card sd-info-section" aria-labelledby="sd-version-heading">
+                            <div class="sd-metadata-header">
+                                <h3 class="sd-info-heading" id="sd-version-heading">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="9"></circle>
+                                        <path d="M12 7v5l3 2"></path>
+                                    </svg>
+                                    Metadata &amp; Riwayat Versi
+                                </h3>
+                                @if (($indicator['access_level'] ?? '') === 'public')
+                                    <a class="sd-metadata-export" href="{{ route('api.datasets.show', $indicator['id']) }}" download="dataset-{{ $indicator['id'] }}.json" aria-label="Ekspor metadata dan dataset sebagai JSON">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                            <path d="M12 3v12m0 0 4-4m-4 4-4-4"></path>
+                                            <path d="M5 15v5h14v-5"></path>
+                                        </svg>
+                                        Ekspor
+                                    </a>
+                                @endif
                             </div>
-                        @endif
-                    @endforeach
-                </dl>
+                            <dl class="sd-information-list">
+                                <div class="sd-meta-item">
+                                    <dt>Waktu Dibuat</dt>
+                                    <dd>{{ isset($indicator['created_at']) ? $indicator['created_at']->copy()->timezone(config('app.timezone'))->format('d/m/Y H:i') : '—' }}</dd>
+                                </div>
+                                <div class="sd-meta-item">
+                                    <dt>Terakhir Diperbarui</dt>
+                                    <dd>{{ isset($indicator['updated_at']) ? $indicator['updated_at']->copy()->timezone(config('app.timezone'))->format('d/m/Y H:i') : '—' }}</dd>
+                                </div>
+                                <div class="sd-meta-item">
+                                    <dt>Pembuat (Author)</dt>
+                                    <dd>{{ $indicator['author'] ?: '—' }}</dd>
+                                </div>
+                                <div class="sd-meta-item">
+                                    <dt>Pengelola (Maintainer)</dt>
+                                    <dd>—</dd>
+                                </div>
+                            </dl>
+                        </section>
+
+                        <section class="sd-metadata-card sd-info-section" aria-labelledby="sd-information-heading">
+                            <div class="sd-metadata-header">
+                                <h3 class="sd-info-heading" id="sd-information-heading">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="9"></circle>
+                                        <path d="M12 11v5m0-8h.01"></path>
+                                    </svg>
+                                    Informasi Dataset
+                                </h3>
+                            </div>
+                            <dl class="sd-information-list">
+                                <div class="sd-meta-item"><dt>Tahun Data</dt><dd>{{ $indicator['year'] }}</dd></div>
+                                <div class="sd-meta-item"><dt>Cakupan Wilayah</dt><dd>{{ $indicator['coverage'] ?: '—' }}</dd></div>
+                                <div class="sd-meta-item"><dt>Sumber Data</dt><dd>{{ $indicator['source'] ?: '—' }}</dd></div>
+                                <div class="sd-meta-item"><dt>Frekuensi Pembaruan</dt><dd>{{ $indicator['frequency'] ?: '—' }}</dd></div>
+                                <div class="sd-meta-item">
+                                    <dt>Tanggal Rilis Resmi</dt>
+                                    <dd>{{ isset($indicator['published_at']) ? \Illuminate\Support\Carbon::parse($indicator['published_at'])->timezone(config('app.timezone'))->translatedFormat('d M Y') : '—' }}</dd>
+                                </div>
+                                @foreach (($indicator['metadata'] ?? []) as $key => $value)
+                                    @if (!in_array($key, ['producer', 'proposal', 'definition', 'coverage', 'frequency', 'data_year', 'source'], true) && is_scalar($value) && trim((string) $value) !== '')
+                                        <div class="sd-meta-item">
+                                            <dt>{{ ['definition' => 'Deskripsi', 'unit' => 'Satuan', 'coverage' => 'Cakupan Wilayah', 'frequency' => 'Frekuensi Pembaruan', 'data_year' => 'Tahun Data', 'source' => 'Sumber Data'][$key] ?? ucwords(str_replace(['_', '-'], ' ', $key)) }}</dt>
+                                            <dd>{{ $value }}</dd>
+                                        </div>
+                                    @endif
+                                @endforeach
+                            </dl>
+                        </section>
+                    </div>
+                </div>
                 @if (($indicator['access_level'] ?? '') === 'public')
                     <div class="sd-downloads">
                         <a href="{{ route('api.datasets.download', $indicator['id']) }}">↓ Unduh CSV</a>
-                        <a href="{{ route('api.datasets.show', $indicator['id']) }}" target="_blank" rel="noopener">REST API (JSON)</a>
                     </div>
                 @endif
             </section>
+
         </section>
     </main>
 

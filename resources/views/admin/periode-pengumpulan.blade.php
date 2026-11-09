@@ -113,8 +113,8 @@
                       data-update-url="{{ route('admin.collection-periods.update', $task->collectionPeriod) }}"
                       data-period-id="{{ $task->collectionPeriod->id }}"
                       data-period-name="{{ $task->collectionPeriod->name }}"
-                      data-starts-on="{{ $task->collectionPeriod->starts_on->format('d/m/Y') }}"
-                      data-ends-on="{{ $task->collectionPeriod->ends_on->format('d/m/Y') }}"
+                      data-starts-on="{{ $task->collectionPeriod->starts_on->format('Y-m-d') }}"
+                      data-ends-on="{{ $task->collectionPeriod->ends_on->format('Y-m-d') }}"
                     >Edit</button>
                     <form method="POST" action="{{ route('admin.collection-periods.destroy', $task->collectionPeriod) }}" data-delete-period>
                       @csrf
@@ -160,12 +160,12 @@
     </div>
     <div class="periode-field">
       <label for="periode-start">Tanggal mulai <span aria-hidden="true">*</span></label>
-      <input id="periode-start" name="starts_on" type="text" inputmode="numeric" placeholder="DD/MM/YYYY" value="{{ old('starts_on') }}" pattern="(?:0[1-9]|[12][0-9]|3[01])/(?:0[1-9]|1[0-2])/[0-9]{4}" title="Gunakan format tanggal/bulan/tahun, contoh 04/11/2026" required>
+      <input id="periode-start" name="starts_on" type="date" value="{{ old('starts_on') }}" required>
       @error('starts_on') <span role="alert">{{ $message }}</span> @enderror
     </div>
     <div class="periode-field">
       <label for="periode-end">Batas akhir (terkunci otomatis 23:59) <span aria-hidden="true">*</span></label>
-      <input id="periode-end" name="ends_on" type="text" inputmode="numeric" placeholder="DD/MM/YYYY" value="{{ old('ends_on') }}" pattern="(?:0[1-9]|[12][0-9]|3[01])/(?:0[1-9]|1[0-2])/[0-9]{4}" title="Gunakan format tanggal/bulan/tahun, contoh 04/11/2026" required>
+      <input id="periode-end" name="ends_on" type="date" value="{{ old('ends_on') }}" required>
       @error('ends_on') <span role="alert">{{ $message }}</span> @enderror
     </div>
     @if ($dataMasters->isEmpty())
@@ -192,12 +192,12 @@
     </div>
     <div class="periode-field">
       <label for="edit-periode-start">Tanggal mulai <span aria-hidden="true">*</span></label>
-      <input id="edit-periode-start" name="starts_on" type="text" inputmode="numeric" placeholder="DD/MM/YYYY" value="{{ old('starts_on') }}" pattern="(?:0[1-9]|[12][0-9]|3[01])/(?:0[1-9]|1[0-2])/[0-9]{4}" title="Gunakan format tanggal/bulan/tahun, contoh 04/11/2026" required>
+      <input id="edit-periode-start" name="starts_on" type="date" value="{{ old('starts_on') }}" required>
       @error('starts_on') <span role="alert">{{ $message }}</span> @enderror
     </div>
     <div class="periode-field">
       <label for="edit-periode-end">Batas akhir <span aria-hidden="true">*</span></label>
-      <input id="edit-periode-end" name="ends_on" type="text" inputmode="numeric" placeholder="DD/MM/YYYY" value="{{ old('ends_on') }}" pattern="(?:0[1-9]|[12][0-9]|3[01])/(?:0[1-9]|1[0-2])/[0-9]{4}" title="Gunakan format tanggal/bulan/tahun, contoh 04/11/2026" required>
+      <input id="edit-periode-end" name="ends_on" type="date" value="{{ old('ends_on') }}" required>
       @error('ends_on') <span role="alert">{{ $message }}</span> @enderror
     </div>
     <p class="periode-note">Data induk dan OPD pada periode ini tidak berubah.</p>
@@ -221,41 +221,15 @@
     document.getElementById('edit-periode-end').value = button.dataset.endsOn;
   };
   const normalizeOldDate = (input) => {
-    if (/^\d{4}-\d{2}-\d{2}$/.test(input.value)) {
-      const [year, month, day] = input.value.split('-');
-      input.value = `${day}/${month}/${year}`;
-    }
-  };
-  const validateDateInput = (input) => {
     const match = input.value.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-    if (!match) return false;
-
-    const [, day, month, year] = match;
-    const date = new Date(Number(year), Number(month) - 1, Number(day));
-    return date.getFullYear() === Number(year)
-      && date.getMonth() === Number(month) - 1
-      && date.getDate() === Number(day);
+    if (match) input.value = `${match[3]}-${match[2]}-${match[1]}`;
   };
   [periodeModal.querySelector('[name="starts_on"]'), periodeModal.querySelector('[name="ends_on"]'),
     editPeriodeModal.querySelector('[name="starts_on"]'), editPeriodeModal.querySelector('[name="ends_on"]')]
-    .forEach((input) => {
-      normalizeOldDate(input);
-      input.addEventListener('input', () => input.setCustomValidity(
-        input.value === '' || validateDateInput(input)
-          ? ''
-          : 'Masukkan tanggal valid dengan format DD/MM/YYYY.',
-      ));
-      input.form.addEventListener('submit', (event) => {
-        if (!validateDateInput(input)) {
-          input.setCustomValidity('Masukkan tanggal valid dengan format DD/MM/YYYY.');
-          input.reportValidity();
-          event.preventDefault();
-        }
-      });
-    });
+    .forEach(normalizeOldDate);
   const updatePeriodNamePreview = () => {
     const selectedData = dataMasterSelect.selectedOptions[0];
-    const year = periodStartInput.value.slice(-4);
+    const year = periodStartInput.value.slice(0, 4);
 
     if (!selectedData?.value || !year) {
       periodNamePreview.value = 'Pilih data dan tanggal mulai';

@@ -44,6 +44,8 @@ body.dark .profile-photo-input input{border-color:#34415d;background:#0b1429;col
 .profile-actions{display:flex;justify-content:flex-start;padding:0 24px;}
 .profile-submit{min-height:40px;padding:0 18px;border:0;border-radius:7px;background:#2864e8;color:#fff;font-size:12px;font-weight:700;letter-spacing:.04em;cursor:pointer;}
 .profile-submit:hover{background:#1f55ca;}
+.profile-submit:disabled{background:#aebbd0;color:#f5f7fb;cursor:not-allowed;opacity:.8;}
+body.dark .profile-submit:disabled{background:#3a4863;color:#aab6cb;}
 body.dark .profile-heading,body.dark .profile-card{border-color:#1e2a47;background:#111b35;}
 body.dark .profile-heading h1,body.dark .profile-section h2{color:#e4eaf5;}
 body.dark .profile-heading p,body.dark .profile-section>p{color:#8998b6;}
@@ -95,11 +97,14 @@ body.dark .profile-heading p,body.dark .profile-section>p{color:#8998b6;}
               </div>
               @error('profile_photo')<p class="profile-error">{{ $message }}</p>@enderror
             </div>
-            <div class="profile-field">
-              <label for="name">Nama</label>
-              <input id="name" name="name" type="text" value="{{ old('name', $user->name) }}" autocomplete="name" required>
-              @error('name')<p class="profile-error">{{ $message }}</p>@enderror
-            </div>
+            @if ($organization)
+              <div class="profile-field">
+                <label for="organization_name">Nama Lengkap Satuan</label>
+                <input id="organization_name" name="organization_name" type="text" value="{{ old('organization_name', $organization->name) }}" autocomplete="organization" maxlength="255" required>
+                <p class="profile-hint">Tuliskan nama resmi satuan secara lengkap, bukan singkatan.</p>
+                @error('organization_name')<p class="profile-error">{{ $message }}</p>@enderror
+              </div>
+            @endif
             <div class="profile-field">
               <label for="email">Email</label>
               <input id="email" name="email" type="email" value="{{ old('email', $user->email) }}" autocomplete="email" required>
@@ -146,7 +151,7 @@ body.dark .profile-heading p,body.dark .profile-section>p{color:#8998b6;}
             </div>
             <div class="profile-field">
               <label for="phone">Telepon OPD</label>
-              <input id="phone" name="phone" type="tel" value="{{ old('phone', $organization?->phone) }}" maxlength="50">
+              <input id="phone" name="phone" type="text" inputmode="numeric" pattern="[0-9]*" value="{{ old('phone', $organization?->phone) }}" maxlength="50">
               @error('phone')<p class="profile-error">{{ $message }}</p>@enderror
             </div>
           </div>
@@ -210,6 +215,15 @@ body.dark .profile-heading p,body.dark .profile-section>p{color:#8998b6;}
   });
 })();
 
+(function () {
+  var input = document.getElementById('phone');
+  if (!input) return;
+
+  input.addEventListener('input', function () {
+    input.value = input.value.replace(/[^0-9]/g, '');
+  });
+})();
+
 document.querySelectorAll('[data-password-toggle]').forEach(function (toggle) {
   toggle.addEventListener('click', function () {
     var input = toggle.parentElement.querySelector('input');
@@ -227,7 +241,8 @@ document.querySelectorAll('[data-password-toggle]').forEach(function (toggle) {
   var confirmation = document.getElementById('new_password_confirmation');
   var requirements = document.querySelector('[data-password-feedback]');
   var matchFeedback = document.querySelector('[data-password-match-feedback]');
-  if (!password || !confirmation || !requirements || !matchFeedback) return;
+  var saveButton = document.querySelector('.profile-submit');
+  if (!password || !confirmation || !requirements || !matchFeedback || !saveButton) return;
 
   function updatePasswordFeedback() {
     var value = password.value;
@@ -248,16 +263,19 @@ document.querySelectorAll('[data-password-toggle]').forEach(function (toggle) {
     }
 
     var hasConfirmation = confirmation.value.length > 0;
+    var hasPasswordInput = value.length > 0 || hasConfirmation;
     matchFeedback.hidden = !value || !hasConfirmation;
     matchFeedback.classList.toggle('profile-feedback-success', password.value === confirmation.value);
     matchFeedback.classList.toggle('profile-error', password.value !== confirmation.value);
     matchFeedback.textContent = password.value === confirmation.value
       ? 'Konfirmasi password cocok.'
       : 'Konfirmasi password tidak cocok.';
+    saveButton.disabled = hasPasswordInput && password.value !== confirmation.value;
   }
 
   password.addEventListener('input', updatePasswordFeedback);
   confirmation.addEventListener('input', updatePasswordFeedback);
+  updatePasswordFeedback();
 })();
 </script>
 @endsection

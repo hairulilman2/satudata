@@ -51,7 +51,11 @@ it('shows edit and delete actions for collection periods', function (): void {
         ->get(route('admin.collection-periods.index'))
         ->assertOk()
         ->assertSee('data-edit-period', false)
-        ->assertSee('data-delete-period', false);
+        ->assertSee('data-delete-period', false)
+        ->assertSee('id="periode-start" name="starts_on" type="date"', false)
+        ->assertSee('id="periode-end" name="ends_on" type="date"', false)
+        ->assertSee('id="edit-periode-start" name="starts_on" type="date"', false)
+        ->assertSee('id="edit-periode-end" name="ends_on" type="date"', false);
 });
 
 it('allows an admin to update a collection period', function (): void {

@@ -839,7 +839,7 @@ body.dark .site-footer{background:linear-gradient(135deg,#08132e 0%,#102750 100%
   
   <h2 class="section-title">{{ $organization ? 'Dataset '.$organization->name : 'Dataset Tersedia' }}</h2>
   
-  @if ($publicIndicators->isEmpty())
+  @if ($publishedIndicators->isEmpty())
     <div class="empty-state">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M9 2v6h6V2M9 16v6h6v-6M3 9v6h6V9M15 9v6h6V9"/>
@@ -849,7 +849,7 @@ body.dark .site-footer{background:linear-gradient(135deg,#08132e 0%,#102750 100%
     </div>
   @else
     <div class="dataset-grid">
-      @foreach ($publicIndicators as $indicator)
+      @foreach ($publishedIndicators as $indicator)
         <article class="dataset-card">
           <div class="card-header">
             <div class="card-icon" aria-hidden="true">

@@ -81,6 +81,8 @@ it('renders the operator dashboard with the OPD navigation', function (): void {
         ->assertDontSee('Tugas Pengumpulan')
         ->assertSee('Perlu saya kerjakan')
         ->assertSee('Periode pengumpulan aktif')
+        ->assertDontSee('Buka katalog dataset portal.')
+        ->assertDontSee('Lihat daftar organisasi dan produsen data.')
         ->assertSee('Rekomendasi')
         ->assertSee('Log Aktivitas')
         ->assertSee('aria-current="page"', false);

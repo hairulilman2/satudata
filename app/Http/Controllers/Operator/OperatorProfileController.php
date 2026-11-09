@@ -36,7 +36,7 @@ class OperatorProfileController extends Controller
         }
 
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'organization_name' => ['sometimes', 'required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user->getKey())],
             'profile_description' => ['required', 'string', 'max:2000'],
             'profile_photo' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'extensions:jpg,jpeg,png,webp', 'max:2048'],
@@ -52,7 +52,7 @@ class OperatorProfileController extends Controller
             'address' => ['nullable', 'string', 'max:1000'],
             'website' => ['nullable', 'url', 'regex:/^https?:\/\//i', 'max:255'],
             'organization_email' => ['nullable', 'email', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:50'],
+            'phone' => ['nullable', 'string', 'digits_between:1,50'],
             'new_password' => [
                 'nullable',
                 'string',
@@ -71,6 +71,7 @@ class OperatorProfileController extends Controller
             'profile_photo.mimes' => 'Foto profil harus berupa berkas JPG, PNG, atau WebP.',
             'profile_photo.max' => 'Ukuran foto profil maksimal 2 MB.',
             'organization_category.in' => 'Kategori OPD tidak valid.',
+            'phone.digits_between' => 'Telepon OPD hanya boleh berisi angka.',
             'new_password.min' => 'Password baru minimal 8 karakter.',
             'new_password.regex' => 'Password baru harus mengandung minimal 1 angka dan 1 simbol.',
             'new_password.confirmed' => 'Konfirmasi password baru tidak cocok.',
@@ -90,7 +91,6 @@ class OperatorProfileController extends Controller
 
         DB::transaction(function () use ($user, $validated, $photoPath): void {
             $user->fill([
-                'name' => $validated['name'],
                 'email' => $validated['email'],
                 'profile_description' => $validated['profile_description'],
                 'profile_photo_path' => $photoPath ?? $user->profile_photo_path,
@@ -104,7 +104,7 @@ class OperatorProfileController extends Controller
             }
 
             $user->save();
-            $user->organization?->update([
+            $organizationAttributes = [
                 'description' => $validated['profile_description'],
                 'organization_category' => $validated['organization_category'] ?? null,
                 'head_name' => $validated['head_name'] ?? null,
@@ -112,7 +112,11 @@ class OperatorProfileController extends Controller
                 'website' => $validated['website'] ?? null,
                 'organization_email' => $validated['organization_email'] ?? null,
                 'phone' => $validated['phone'] ?? null,
-            ]);
+            ];
+            if (array_key_exists('organization_name', $validated)) {
+                $organizationAttributes['name'] = $validated['organization_name'];
+            }
+            $user->organization?->update($organizationAttributes);
         });
 
         if ($photoPath !== null && $previousPhotoPath !== null && $previousPhotoPath !== $photoPath) {

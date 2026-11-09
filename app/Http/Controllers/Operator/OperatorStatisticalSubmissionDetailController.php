@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Operator;
 
 use App\Models\CollectionTask;
+use App\Models\DataMaster;
 use App\Support\SultengRegions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -11,9 +12,12 @@ use Illuminate\View\View;
 class OperatorStatisticalSubmissionDetailController extends OperatorDataStatisticsTaskController
 {
     private const METADATA_LABELS = [
-        'definition' => 'Definisi',
+        'definition' => 'Deskripsi',
         'producer' => 'Produsen Data',
-        'unit' => 'Satuan',
+        'coverage' => 'Cakupan Wilayah',
+        'frequency' => 'Frekuensi Pembaruan',
+        'data_year' => 'Tahun Data',
+        'source' => 'Sumber Data',
     ];
 
     public function show(Request $request, int $task): View
@@ -126,7 +130,25 @@ class OperatorStatisticalSubmissionDetailController extends OperatorDataStatisti
                 ? array_intersect_key(SultengRegions::KEMENDAGRI_CODES, array_flip($regions))
                 : [],
             'metadataLabels' => self::METADATA_LABELS,
-            'requiredMetadata' => $collectionTask->collectionPeriod->dataMaster->required_metadata ?? [],
+            'metadataCoverageOptions' => SultengRegions::metadataCoverageOptions(),
+            'metadataFrequencyOptions' => ['Tahunan', 'Semesteran', 'Triwulanan'],
+            'requiredMetadata' => array_values(array_intersect(
+                array_keys(self::METADATA_LABELS),
+                array_unique([
+                    ...DataMaster::SUBMISSION_REQUIRED_METADATA,
+                    ...($dataMaster->required_metadata ?? []),
+                ]),
+            )),
+            'metadataDefaults' => [
+                'coverage' => $dataMaster->default_region ?? '',
+                'frequency' => [
+                    'year' => 'Tahunan',
+                    'quarter' => 'Triwulanan',
+                    'semester' => 'Semesteran',
+                ][$dataMaster->column_format] ?? '',
+                'data_year' => $currentYear,
+                'producer' => $collectionTask->organization->name,
+            ],
             'isOpen' => $isOpen,
             'canWithdrawSubmission' => $canWithdrawSubmission,
             'needsRevision' => $needsRevision,

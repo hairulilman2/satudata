@@ -4,6 +4,8 @@ namespace App\Support;
 
 final class SultengRegions
 {
+    public const PROVINCE_NAME = 'Provinsi Sulawesi Tengah';
+
     public const KEMENDAGRI_CODES = [
         'Kabupaten Banggai' => '72.02',
         'Kabupaten Banggai Kepulauan' => '72.01',
@@ -39,5 +41,10 @@ final class SultengRegions
     public static function options(): array
     {
         return ['Sulawesi Tengah', ...self::NAMES];
+    }
+
+    public static function metadataCoverageOptions(): array
+    {
+        return [self::PROVINCE_NAME, ...self::NAMES];
     }
 }

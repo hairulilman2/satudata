@@ -59,6 +59,7 @@ it('shows available tasks as drafts until the operator submits them', function (
         ->assertOk()
         ->assertSee('DRAF')
         ->assertSee('value="pending"', false)
+        ->assertSee('class="statistics-action statistics-filter-submit"', false)
         ->assertDontSee('Menunggu pengisian');
 
     $this->get(route('operator.data-statistics.show', $context['task']))
@@ -70,6 +71,103 @@ it('shows available tasks as drafts until the operator submits them', function (
     $this->assertDatabaseMissing('statistical_submissions', [
         'collection_task_id' => $context['task']->id,
     ]);
+
+});
+
+it('requires the operator to provide the five publication metadata fields', function (): void {
+    $context = createOperatorTask(['required_metadata' => ['producer', 'unit']]);
+
+    $this->actingAs($context['operator'])
+        ->get(route('operator.data-statistics.show', $context['task']))
+        ->assertSee('Deskripsi')
+        ->assertSee('Cakupan Wilayah')
+        ->assertSee('Frekuensi Pembaruan')
+        ->assertSee('Tahun Data')
+        ->assertSee('Sumber Data')
+        ->assertSee('name="metadata[coverage]"', false)
+        ->assertSee('<option value="Provinsi Sulawesi Tengah"', false)
+        ->assertSee('<option value="Kabupaten Banggai"', false)
+        ->assertSee('value="Kota Palu"', false)
+        ->assertSee('name="metadata[frequency]"', false)
+        ->assertSee('<option value="Tahunan"', false)
+        ->assertSee('<option value="Semesteran"', false)
+        ->assertSee('<option value="Triwulanan"', false)
+        ->assertDontSee('<option value="Bulanan">', false)
+        ->assertSee('name="metadata[data_year]"', false)
+        ->assertSee('name="metadata[source]"', false)
+        ->assertDontSee('Satuan')
+        ->assertDontSee('name="metadata[unit]"', false);
+
+    $this->post(route('operator.data-statistics.store', $context['task']), [
+        'input_mode' => 'grid',
+        'chart_type' => 'bar',
+        'mapping_confirmed' => '1',
+        'values' => ['125'],
+        'metadata' => [],
+    ])->assertSessionHasErrors([
+        'metadata.definition',
+        'metadata.coverage',
+        'metadata.frequency',
+        'metadata.data_year',
+        'metadata.source',
+    ]);
+
+    $this->assertDatabaseMissing('statistical_submissions', [
+        'collection_task_id' => $context['task']->id,
+    ]);
+
+    $this->post(route('operator.data-statistics.store', $context['task']), [
+        'input_mode' => 'grid',
+        'chart_type' => 'bar',
+        'mapping_confirmed' => '1',
+        'values' => ['125'],
+        'metadata' => [
+            'definition' => 'Deskripsi data.',
+            'coverage' => 'Provinsi Sulawesi Tengah',
+            'frequency' => 'Bulanan',
+            'data_year' => (string) now()->year,
+            'source' => 'Dinas Uji',
+        ],
+    ])->assertSessionHasErrors('metadata.frequency');
+
+    $this->assertDatabaseMissing('statistical_submissions', [
+        'collection_task_id' => $context['task']->id,
+    ]);
+
+    $this->post(route('operator.data-statistics.store', $context['task']), [
+        'input_mode' => 'grid',
+        'chart_type' => 'bar',
+        'mapping_confirmed' => '1',
+        'values' => ['125'],
+        'metadata' => [
+            'definition' => 'Deskripsi data.',
+            'coverage' => 'Kota Palu',
+            'frequency' => 'Tahunan',
+            'data_year' => 'dua ribu dua puluh enam',
+            'source' => 'Dinas Uji',
+        ],
+    ])->assertSessionHasErrors('metadata.data_year');
+
+    $this->assertDatabaseMissing('statistical_submissions', [
+        'collection_task_id' => $context['task']->id,
+    ]);
+
+    $this->post(route('operator.data-statistics.store', $context['task']), [
+        'input_mode' => 'grid',
+        'chart_type' => 'bar',
+        'mapping_confirmed' => '1',
+        'values' => ['125'],
+        'metadata' => [
+            'definition' => 'Deskripsi data.',
+            'producer' => 'Dinas Uji',
+            'coverage' => 'Kota Palu',
+            'frequency' => 'Tahunan',
+            'data_year' => (string) now()->year,
+            'source' => 'Dinas Uji',
+        ],
+    ])->assertRedirect(route('operator.data-statistics.index'));
+
+    expect(StatisticalSubmission::query()->firstOrFail()->status)->toBe(StatisticalSubmission::STATUS_PENDING);
 });
 
 it('lets the owning operator withdraw an unopened pending submission and return the task to draft', function (): void {
@@ -156,26 +254,59 @@ it('does not let another organization withdraw an operator submission', function
 });
 
 it('lets an operator submit an indicator value for the task assigned to their organization', function (): void {
-    ['operator' => $operator, 'task' => $task] = createOperatorTask();
+    ['operator' => $operator, 'task' => $task] = createOperatorTask([
+        'required_metadata' => ['producer'],
+    ]);
 
     $this->actingAs($operator)
         ->post(route('operator.data-statistics.store', $task), [
+            ...requiredStatisticalSubmissionMetadata(),
+            'metadata' => [
+                'definition' => 'test',
+                'producer' => 'DINAS KOMUNIKASI INFORMASI, INFORMATIKA DAN STATISTIKA (SULAWESI TENGAH)',
+                'coverage' => 'Provinsi Sulawesi Tengah',
+                'frequency' => 'Tahunan',
+                'data_year' => (string) now()->year,
+                'source' => 'dinas',
+            ],
             'input_mode' => 'grid',
             'chart_type' => 'bar',
             'mapping_confirmed' => '1',
             'values' => ['125'],
-            'metadata' => [],
         ])
         ->assertRedirect(route('operator.data-statistics.index'))
         ->assertSessionHas('status', 'Data statistik berhasil dikirim.');
 
     $submission = StatisticalSubmission::query()->firstOrFail();
+    expect($submission->status)->toBe(StatisticalSubmission::STATUS_PENDING);
+    expect($submission->metadata['coverage'])->toBe('Provinsi Sulawesi Tengah')
+        ->and($submission->metadata['frequency'])->toBe('Tahunan');
+    $this->assertDatabaseHas('statistical_submissions', [
+        'id' => $submission->id,
+        'status' => StatisticalSubmission::STATUS_PENDING,
+    ]);
+
     expect($submission->table_data['period'])->toBe('Data Tahunan '.now()->year)
         ->and($submission->table_data['chart_type'])->toBe('bar')
         ->and($submission->table_data['values'][0])->toMatchArray([
             'region' => 'Kota Palu',
             'value' => '125',
         ]);
+
+    $this->actingAs($operator)
+        ->get(route('operator.data-statistics.index'))
+        ->assertSee('Menunggu review');
+
+    $admin = User::factory()->create([
+        'email' => 'admin@example.test',
+        'role' => 'admin',
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.data-statistics.index', ['status' => 'pending']))
+        ->assertSee($task->collectionPeriod->dataMaster->name)
+        ->assertSee('Menunggu tinjauan');
+
     $this->assertDatabaseHas('collection_tasks', [
         'id' => $task->id,
         'status' => 'submitted',
@@ -217,6 +348,7 @@ it('renders and stores the columns defined on the data master with Sulteng areas
 
     $this->actingAs($context['operator'])
         ->post(route('operator.data-statistics.store', $context['task']), [
+            ...requiredStatisticalSubmissionMetadata(),
             'input_mode' => 'grid',
             'custom_values' => $customValues,
             'visualization' => [
@@ -279,6 +411,7 @@ it('submits only Sulteng area names when the table contains only the Daerah colu
 
     $this->actingAs($context['operator'])
         ->post(route('operator.data-statistics.store', $context['task']), [
+            ...requiredStatisticalSubmissionMetadata(),
             'input_mode' => 'grid',
             'custom_values' => array_map(
                 static fn (string $region): array => [$region],
@@ -323,6 +456,7 @@ it('uses the table columns of an indicator created directly by the administrator
 
     $this->actingAs($context['operator'])
         ->post(route('operator.data-statistics.store', $context['task']), [
+            ...requiredStatisticalSubmissionMetadata(),
             'input_mode' => 'grid',
             'custom_values' => [
                 ['Banggai', 'Padi', '120'],
@@ -354,6 +488,7 @@ it('allows operators to upload a CSV for an administrator-defined indicator tabl
 
     $this->actingAs($context['operator'])
         ->post(route('operator.data-statistics.store', $context['task']), [
+            ...requiredStatisticalSubmissionMetadata(),
             'input_mode' => 'grid',
             'custom_values' => [['Kota Palu', 'Padi', '120']],
             'visualization' => [
@@ -403,6 +538,8 @@ it('lets an operator add and remove rows for an indicator created from a recomme
         ->assertSee('2. Pemetaan wilayah')
         ->assertSee('3. Visualisasi')
         ->assertSee('4. Metadata')
+        ->assertSee('data-recommendation-panel="3"', false)
+        ->assertSee('class="entry-fields entry-metadata-fields"', false)
         ->assertDontSee('Upload file</button>')
         ->assertSee('name="recommendation_input_mode"', false)
         ->assertSee('name="table_file"', false)
@@ -436,6 +573,7 @@ it('lets an operator add and remove rows for an indicator created from a recomme
 
     $this->actingAs($context['operator'])
         ->post(route('operator.data-statistics.store', $context['task']), [
+            ...requiredStatisticalSubmissionMetadata(),
             'input_mode' => 'grid',
             'custom_values' => [
                 ['Banggai', '12', '40', '5'],
@@ -515,6 +653,7 @@ it('maps recommendation rows to listed regions when the requested columns have n
 
     $this->actingAs($context['operator'])
         ->post(route('operator.data-statistics.store', $context['task']), [
+            ...requiredStatisticalSubmissionMetadata(),
             'input_mode' => 'grid',
             'custom_values' => [
                 ['120', '45'],
@@ -568,6 +707,7 @@ it('persists OPD visualization choices and renders exactly one matching admin ch
 
     $this->actingAs($context['operator'])
         ->post(route('operator.data-statistics.store', $context['task']), [
+            ...requiredStatisticalSubmissionMetadata(),
             'input_mode' => 'grid',
             'custom_values' => [
                 ['Banggai', '12', '40'],
@@ -642,12 +782,17 @@ it('limits recommendation row mappings to the region selected by the OPD', funct
             'definition' => 'Luas ruang terbuka hijau.',
             'producer' => 'Dinas Uji',
             'unit' => 'Hektare',
+            'coverage' => 'Kota Palu',
+            'frequency' => 'Tahunan',
+            'data_year' => (string) now()->year,
+            'source' => 'Dinas Uji',
         ],
     ];
 
     $this->actingAs($context['operator'])
         ->from(route('operator.data-statistics.show', $context['task']))
         ->post(route('operator.data-statistics.store', $context['task']), [
+            ...requiredStatisticalSubmissionMetadata(),
             ...$submission,
             'region_mapping' => ['Kota Palu'],
         ])
@@ -656,6 +801,7 @@ it('limits recommendation row mappings to the region selected by the OPD', funct
 
     $this->actingAs($context['operator'])
         ->post(route('operator.data-statistics.store', $context['task']), [
+            ...requiredStatisticalSubmissionMetadata(),
             ...$submission,
             'region_mapping' => ['Kabupaten Banggai'],
         ])
@@ -715,6 +861,7 @@ it('requires every populated recommendation row without a region column to be ma
     $this->actingAs($context['operator'])
         ->from(route('operator.data-statistics.show', $context['task']))
         ->post(route('operator.data-statistics.store', $context['task']), [
+            ...requiredStatisticalSubmissionMetadata(),
             'input_mode' => 'grid',
             'custom_values' => [
                 ['120', '45'],
@@ -754,6 +901,7 @@ it('rejects recommendation row mappings outside the available region list', func
     $this->actingAs($context['operator'])
         ->from(route('operator.data-statistics.show', $context['task']))
         ->post(route('operator.data-statistics.store', $context['task']), [
+            ...requiredStatisticalSubmissionMetadata(),
             'input_mode' => 'grid',
             'custom_values' => [
                 ['120', '45'],
@@ -813,6 +961,7 @@ it('prefills all Sulteng regions and accepts an uploaded recommendation spreadsh
     );
     $this->actingAs($context['operator'])
         ->post(route('operator.data-statistics.store', $context['task']), [
+            ...requiredStatisticalSubmissionMetadata(),
             'input_mode' => 'grid',
             'custom_values' => $submittedRows,
             'visualization' => [
@@ -855,6 +1004,7 @@ it('requires at least one populated row in an indicator created from a recommend
     $this->actingAs($context['operator'])
         ->from(route('operator.data-statistics.show', $context['task']))
         ->post(route('operator.data-statistics.store', $context['task']), [
+            ...requiredStatisticalSubmissionMetadata(),
             'input_mode' => 'grid',
             'custom_values' => [['', ''], ['', '']],
             'visualization' => [
@@ -881,6 +1031,7 @@ it('requires the OPD to fill at least one value in its requested table before su
     $this->actingAs($context['operator'])
         ->from(route('operator.data-statistics.show', $context['task']))
         ->post(route('operator.data-statistics.store', $context['task']), [
+            ...requiredStatisticalSubmissionMetadata(),
             'input_mode' => 'grid',
             'custom_values' => $emptyRows,
             'visualization' => [
@@ -924,11 +1075,11 @@ it('shows submitted public indicators using the chart type selected by the opera
     ] as [$context, $chartType]) {
         $this->actingAs($context['operator'])
             ->post(route('operator.data-statistics.store', $context['task']), [
+                ...requiredStatisticalSubmissionMetadata(),
                 'input_mode' => 'grid',
                 'chart_type' => $chartType,
                 'mapping_confirmed' => '1',
                 'values' => ['125'],
-                'metadata' => [],
             ])
             ->assertRedirect(route('operator.data-statistics.index'));
 
@@ -964,13 +1115,19 @@ it('renders public datasets as compact cards with description and metadata badge
 
     $this->actingAs($context['operator'])
         ->post(route('operator.data-statistics.store', $context['task']), [
+            ...requiredStatisticalSubmissionMetadata(),
             'input_mode' => 'grid',
             'chart_type' => 'bar',
             'mapping_confirmed' => '1',
             'values' => ['125'],
             'metadata' => [
                 'definition' => 'Nilai kinerja ekonomi menurut wilayah.',
+                'producer' => 'Dinas Uji',
                 'unit' => 'persen',
+                'coverage' => 'Kota Palu',
+                'frequency' => 'Tahunan',
+                'data_year' => (string) now()->year,
+                'source' => 'Dinas Uji',
             ],
         ])
         ->assertRedirect(route('operator.data-statistics.index'));
@@ -1007,6 +1164,9 @@ it('lists categories from the category records in the dataset filter', function 
 
 it('shows a published standard dataset on its own detail page', function (): void {
     $context = createOperatorTask(['name' => 'Detail Indikator Penduduk']);
+    Storage::fake('public');
+    Storage::disk('public')->put('organization-logos/dinas-uji.png', 'logo');
+    $context['operator']->update(['profile_photo_path' => 'organization-logos/dinas-uji.png']);
     StatisticalSubmission::query()->create([
         'collection_task_id' => $context['task']->id,
         'submitted_by' => $context['operator']->id,
@@ -1020,7 +1180,15 @@ it('shows a published standard dataset on its own detail page', function (): voi
                 ['region' => 'Kabupaten Sigi', 'value' => '75'],
             ],
         ],
-        'metadata' => ['definition' => 'Jumlah penduduk menurut wilayah.', 'unit' => 'jiwa'],
+        'metadata' => [
+            'definition' => 'Jumlah penduduk menurut wilayah.',
+            'producer' => 'Produsen Penduduk',
+            'unit' => 'jiwa',
+            'coverage' => 'Sulawesi Tengah',
+            'frequency' => 'Tahunan',
+            'data_year' => (string) now()->year,
+            'source' => 'Sensus Penduduk',
+        ],
         'submitted_at' => now(),
     ]);
 
@@ -1031,9 +1199,27 @@ it('shows a published standard dataset on its own detail page', function (): voi
         ->assertSee('href="'.route('dataset').'"', false)
         ->assertSee('window.showPageLoader()', false)
         ->assertSee('Detail Indikator Penduduk')
+        ->assertSee(Storage::disk('public')->url('organization-logos/dinas-uji.png'))
+        ->assertSee('id="sd-tab-metadata"', false)
+        ->assertSee('aria-controls="sd-panel-metadata"', false)
+        ->assertSee('id="sd-panel-metadata"', false)
         ->assertSee('Jumlah penduduk menurut wilayah.')
         ->assertSee('Kota Palu')
         ->assertSee('Kabupaten Sigi')
+        ->assertSee('Metadata &amp; Riwayat Versi', false)
+        ->assertSee('Waktu Dibuat')
+        ->assertSee('Terakhir Diperbarui')
+        ->assertSee('Pembuat (Author)')
+        ->assertSee('Produsen Penduduk')
+        ->assertSee('Pengelola (Maintainer)')
+        ->assertSee('Tahun Data')
+        ->assertSee('Sulawesi Tengah')
+        ->assertSee('Frekuensi Pembaruan')
+        ->assertSee('Sensus Penduduk')
+        ->assertSee('Informasi Dataset')
+        ->assertSee('Tanggal Rilis Resmi')
+        ->assertSee('Ekspor')
+        ->assertSee('href="'.route('api.datasets.show', $context['dataMaster']).'"', false)
         ->assertSee('Donat')
         ->assertSee('"label":"Kota Palu","value":125', false)
         ->assertSee('Kamus Data')
@@ -1128,14 +1314,13 @@ it('distinguishes recommendation indicators from collection-period indicators by
     ]))
         ->get(route('admin.data-statistics.index'))
         ->assertOk()
-        ->assertSee('Sumber Data')
         ->assertSee('Indikator Periode Reguler')
         ->assertSee('Tabel Usulan OPD')
         ->assertSee('Periode Pengumpulan')
         ->assertSee('Rekomendasi OPD');
 });
 
-it('limits dataset visibility by access level and assigned OPD', function (): void {
+it('shows manually published datasets on the dataset portal regardless of access level', function (): void {
     config(['portal.allowed_emails' => ['@example.test']]);
 
     $publicContext = createOperatorTask([
@@ -1146,15 +1331,20 @@ it('limits dataset visibility by access level and assigned OPD', function (): vo
         'name' => 'Data Hak Akses Bagi Pakai',
         'access_level' => 'shared',
     ]);
+    $selectedSharedContext = createOperatorTask([
+        'name' => 'Data Bagi Pakai OPD Terpilih',
+        'access_level' => 'shared',
+    ]);
     $excludedContext = createOperatorTask([
         'name' => 'Data Hak Akses Dikecualikan',
         'access_level' => 'excluded',
     ]);
-    $unassignedContext = createOperatorTask([
-        'name' => 'Data OPD Tidak Ditugaskan',
+    $responsibleContext = createOperatorTask([
+        'name' => 'Data OPD Penanggung Jawab',
         'access_level' => 'excluded',
     ]);
-    $unassignedContext['organization']->update([
+    $selectedSharedContext['dataMaster']->assignedOrganizations()->attach($sharedContext['organization']);
+    $responsibleContext['organization']->update([
         'name' => 'Dinas Komunikasi, Informatika, Persandian dan Statistik',
         'alias' => 'Diskominfo',
     ]);
@@ -1167,7 +1357,7 @@ it('limits dataset visibility by access level and assigned OPD', function (): vo
     ]);
     $excludedContext['dataMaster']->assignedOrganizations()->attach($assignedOrganization);
 
-    foreach ([$publicContext, $sharedContext, $excludedContext, $unassignedContext] as $context) {
+    foreach ([$publicContext, $sharedContext, $selectedSharedContext, $excludedContext, $responsibleContext] as $context) {
         StatisticalSubmission::query()->create([
             'collection_task_id' => $context['task']->id,
             'submitted_by' => $context['operator']->id,
@@ -1182,32 +1372,65 @@ it('limits dataset visibility by access level and assigned OPD', function (): vo
         ]);
     }
 
+    $unpublishedContext = createOperatorTask([
+        'name' => 'Data Belum Dipublikasikan',
+        'access_level' => 'excluded',
+    ]);
+    StatisticalSubmission::query()->create([
+        'collection_task_id' => $unpublishedContext['task']->id,
+        'submitted_by' => $unpublishedContext['operator']->id,
+        'status' => StatisticalSubmission::STATUS_APPROVED,
+        'published_at' => null,
+        'table_data' => [
+            'period' => 'Tahun '.now()->year,
+            'values' => [['region' => 'Kota Palu', 'value' => '125']],
+        ],
+        'metadata' => [],
+        'submitted_at' => now(),
+    ]);
+
     $this->get(route('dataset'))
         ->assertSee('Data Hak Akses Publik')
-        ->assertDontSee('Data Hak Akses Bagi Pakai')
-        ->assertDontSee('Data Hak Akses Dikecualikan')
-        ->assertDontSee('Data Khusus Diskominfo');
+        ->assertSee('Data Hak Akses Bagi Pakai')
+        ->assertSee('Data Bagi Pakai OPD Terpilih')
+        ->assertSee('Data Hak Akses Dikecualikan')
+        ->assertSee('Data OPD Penanggung Jawab')
+        ->assertDontSee('Data Belum Dipublikasikan');
 
     $this->actingAs($sharedContext['operator'])
         ->get(route('dataset'))
         ->assertSee('Data Hak Akses Publik')
         ->assertSee('Data Hak Akses Bagi Pakai')
-        ->assertDontSee('Data Hak Akses Dikecualikan')
-        ->assertDontSee('Data OPD Tidak Ditugaskan');
+        ->assertSee('Data Bagi Pakai OPD Terpilih')
+        ->assertSee('Data Hak Akses Dikecualikan')
+        ->assertSee('Data OPD Penanggung Jawab')
+        ->assertDontSee('Data Belum Dipublikasikan');
 
     $this->actingAs($assignedOperator)
         ->get(route('dataset'))
         ->assertSee('Data Hak Akses Publik')
         ->assertSee('Data Hak Akses Bagi Pakai')
+        ->assertSee('Data Bagi Pakai OPD Terpilih')
         ->assertSee('Data Hak Akses Dikecualikan')
-        ->assertDontSee('Data OPD Tidak Ditugaskan');
+        ->assertSee('Data OPD Penanggung Jawab')
+        ->assertDontSee('Data Belum Dipublikasikan');
 
-    $this->actingAs($unassignedContext['operator'])
+    $this->actingAs($responsibleContext['operator'])
         ->get(route('dataset'))
         ->assertSee('Data Hak Akses Publik')
         ->assertSee('Data Hak Akses Bagi Pakai')
-        ->assertDontSee('Data Hak Akses Dikecualikan')
-        ->assertDontSee('Data OPD Tidak Ditugaskan');
+        ->assertSee('Data Bagi Pakai OPD Terpilih')
+        ->assertSee('Data Hak Akses Dikecualikan')
+        ->assertSee('Data OPD Penanggung Jawab')
+        ->assertDontSee('Data Belum Dipublikasikan');
+
+    $this->actingAs($excludedContext['operator'])
+        ->get(route('dataset'))
+        ->assertSee('Data Hak Akses Dikecualikan')
+        ->assertSee('Data OPD Penanggung Jawab')
+        ->assertSee('Data Hak Akses Bagi Pakai')
+        ->assertSee('Data Bagi Pakai OPD Terpilih')
+        ->assertDontSee('Data Belum Dipublikasikan');
 
     $admin = User::factory()->create([
         'email' => 'admin@example.test',
@@ -1219,15 +1442,20 @@ it('limits dataset visibility by access level and assigned OPD', function (): vo
         ->assertSee('Data Hak Akses Publik')
         ->assertSee('Data Hak Akses Bagi Pakai')
         ->assertSee('Data Hak Akses Dikecualikan')
-        ->assertSee('Data OPD Tidak Ditugaskan');
+        ->assertSee('Data OPD Penanggung Jawab')
+        ->assertDontSee('Data Belum Dipublikasikan');
+
+    $this->get(route('dataset.show', $selectedSharedContext['dataMaster']))
+        ->assertOk()
+        ->assertSee('Data Bagi Pakai OPD Terpilih');
 });
 
-it('allows administrators to assign organizations to excluded data', function (): void {
+it('allows administrators to assign organizations to shared data', function (): void {
     config(['portal.allowed_emails' => ['@example.test']]);
 
     $context = createOperatorTask([
-        'name' => 'Data Dikecualikan untuk Penugasan',
-        'access_level' => 'excluded',
+        'name' => 'Data Bagi Pakai untuk Penugasan',
+        'access_level' => 'shared',
     ]);
     $assignedOrganization = Organization::query()->create([
         'name' => 'OPD Baru Ditugaskan',
@@ -1247,14 +1475,23 @@ it('allows administrators to assign organizations to excluded data', function ()
         'data_master_id' => $context['dataMaster']->id,
         'organization_id' => $assignedOrganization->id,
     ]);
+
+    $excludedContext = createOperatorTask([
+        'name' => 'Data Dikecualikan tanpa penugasan',
+        'access_level' => 'excluded',
+    ]);
+
+    $this->patch(route('admin.data-masters.assignments', $excludedContext['dataMaster']), [
+        'assigned_organization_ids' => [$assignedOrganization->id],
+    ])->assertNotFound();
 });
 
-it('requires an assigned OPD when an administrator creates excluded data', function (): void {
+it('allows excluded data without an assignment and limits access to its responsible OPD', function (): void {
     config(['portal.allowed_emails' => ['@example.test']]);
 
     $context = createOperatorTask();
-    $assignedOrganization = Organization::query()->create([
-        'name' => 'OPD Penerima Akses',
+    $otherOrganization = Organization::query()->create([
+        'name' => 'OPD Lain',
     ]);
     $category = Category::query()->create([
         'name' => 'Kategori Uji',
@@ -1269,26 +1506,36 @@ it('requires an assigned OPD when an administrator creates excluded data', funct
         'organization_id' => $context['organization']->id,
         'access_level' => 'excluded',
         'type' => 'indicator_table',
+        'assigned_organization_ids' => [$otherOrganization->id],
     ];
 
     $this->actingAs($admin)
         ->from(route('admin.data-masters.index'))
         ->post(route('admin.data-masters.store'), $payload)
         ->assertRedirect(route('admin.data-masters.index'))
-        ->assertSessionHasErrors(['assigned_organization_ids']);
-
-    $this->post(route('admin.data-masters.store'), [
-        ...$payload,
-        'assigned_organization_ids' => [$assignedOrganization->id],
-    ])->assertRedirect(route('admin.data-masters.index'));
+        ->assertSessionHas('status', 'Data induk berhasil ditambahkan.');
 
     $dataMaster = DataMaster::query()
         ->where('name', 'Data Baru Dikecualikan')
         ->firstOrFail();
-    $this->assertDatabaseHas('data_master_organization', [
+    $this->assertDatabaseMissing('data_master_organization', [
         'data_master_id' => $dataMaster->id,
-        'organization_id' => $assignedOrganization->id,
     ]);
+
+    expect(DataMaster::query()
+        ->visibleTo($context['operator'])
+        ->whereKey($dataMaster->id)
+        ->exists())->toBeTrue();
+
+    $otherOperator = User::factory()->create([
+        'role' => 'operator',
+        'organization_id' => $otherOrganization->id,
+    ]);
+
+    expect(DataMaster::query()
+        ->visibleTo($otherOperator)
+        ->whereKey($dataMaster->id)
+        ->exists())->toBeFalse();
 });
 
 it('publishes only approved public datasets through the REST API and CSV download', function (): void {
@@ -1517,6 +1764,7 @@ it('requires the operator to confirm the locked region mapping before submission
     $this->actingAs($context['operator'])
         ->from(route('operator.data-statistics.show', $context['task']))
         ->post(route('operator.data-statistics.store', $context['task']), [
+            ...requiredStatisticalSubmissionMetadata(),
             'input_mode' => 'grid',
             'chart_type' => 'line',
             'values' => ['125'],
@@ -1536,6 +1784,7 @@ it('provides a CSV template and imports its indicator values', function (): void
         ->assertDownload('template-data-statistik.csv');
 
     $this->post(route('operator.data-statistics.store', $context['task']), [
+        ...requiredStatisticalSubmissionMetadata(),
         'input_mode' => 'template',
         'chart_type' => 'donut',
         'mapping_confirmed' => '1',
@@ -1570,6 +1819,7 @@ it('rejects an Excel import that maps multiple rows to the same region', functio
     $this->actingAs($context['operator'])
         ->from(route('operator.data-statistics.show', $context['task']))
         ->post(route('operator.data-statistics.store', $context['task']), [
+            ...requiredStatisticalSubmissionMetadata(),
             'input_mode' => 'template',
             'chart_type' => 'line',
             'mapping_confirmed' => '1',
@@ -1597,6 +1847,7 @@ it('rejects an imported region mapped to a destination that does not match its n
     $this->actingAs($context['operator'])
         ->from(route('operator.data-statistics.show', $context['task']))
         ->post(route('operator.data-statistics.store', $context['task']), [
+            ...requiredStatisticalSubmissionMetadata(),
             'input_mode' => 'template',
             'chart_type' => 'line',
             'mapping_confirmed' => '1',
@@ -1623,6 +1874,7 @@ it('rejects an imported region with an unrecognized regional code', function ():
     $this->actingAs($context['operator'])
         ->from(route('operator.data-statistics.show', $context['task']))
         ->post(route('operator.data-statistics.store', $context['task']), [
+            ...requiredStatisticalSubmissionMetadata(),
             'input_mode' => 'template',
             'chart_type' => 'line',
             'mapping_confirmed' => '1',
@@ -1652,10 +1904,34 @@ it('accepts a private attachment and shows it in the administrator data statisti
     ]);
 
     $this->actingAs($context['operator'])
+        ->get(route('operator.data-statistics.show', $context['task']))
+        ->assertOk()
+        ->assertSee('name="metadata[producer]"', false)
+        ->assertSee('name="metadata[definition]"', false)
+        ->assertSee('name="metadata[coverage]"', false)
+        ->assertSee('name="metadata[frequency]"', false)
+        ->assertSee('name="metadata[data_year]"', false)
+        ->assertSee('name="metadata[source]"', false)
+        ->assertSee('type="number" name="metadata[data_year]"', false)
+        ->assertSee('<select id="metadata-coverage" name="metadata[coverage]"', false)
+        ->assertSee('<option value="Provinsi Sulawesi Tengah"', false)
+        ->assertSee('Isi wilayah yang benar-benar dicakup data, misalnya Provinsi Sulawesi Tengah atau Kabupaten/Kota Palu.')
+        ->assertSee('class="entry-fields entry-metadata-fields"', false)
+        ->assertSee('.entry-panel .entry-metadata-fields,.entry-section .entry-metadata-fields{display:grid;grid-template-columns:minmax(0,1fr);', false)
+        ->assertDontSee('name="metadata[unit]"', false);
+
+    $this->actingAs($context['operator'])
         ->post(route('operator.data-statistics.store', $context['task']), [
+            ...requiredStatisticalSubmissionMetadata(),
             'file' => UploadedFile::fake()->create('laporan.pdf', 10, 'application/pdf'),
             'metadata' => [
+                'definition' => 'Laporan tahunan organisasi.',
                 'producer' => 'Dinas Uji',
+                'unit' => 'dokumen',
+                'coverage' => 'Kota Palu',
+                'frequency' => 'Tahunan',
+                'data_year' => (string) now()->year,
+                'source' => 'Dinas Uji',
                 'proposal' => 'Tambahkan periode referensi.',
             ],
         ])
@@ -1672,9 +1948,16 @@ it('accepts a private attachment and shows it in the administrator data statisti
         ->get(route('admin.data-statistics.index'))
         ->assertOk()
         ->assertSee('Laporan Tahunan')
-        ->assertSee('Dinas Uji')
-        ->assertSee('Tambahkan periode referensi.')
         ->assertSee('Unduh laporan.pdf');
+
+    $this->get(route('admin.data-statistics.review.show', $submission))
+        ->assertSee('Deskripsi')
+        ->assertSee('Cakupan Wilayah')
+        ->assertSee('Frekuensi Pembaruan')
+        ->assertSee('Tahun Data')
+        ->assertSee('Sumber Data')
+        ->assertSee('Dinas Uji')
+        ->assertSee('Tambahkan periode referensi.');
 
     $this->actingAs($context['operator'])
         ->get(route('admin.data-statistics.download', $submission))
@@ -1692,6 +1975,7 @@ it('prevents duplicate submission of a collection task', function (): void {
 
     $this->actingAs($context['operator'])
         ->post(route('operator.data-statistics.store', $context['task']), [
+            ...requiredStatisticalSubmissionMetadata(),
             'input_mode' => 'grid',
             'chart_type' => 'line',
             'mapping_confirmed' => '1',
@@ -1700,6 +1984,7 @@ it('prevents duplicate submission of a collection task', function (): void {
         ->assertRedirect(route('operator.data-statistics.index'));
 
     $this->post(route('operator.data-statistics.store', $context['task']), [
+        ...requiredStatisticalSubmissionMetadata(),
         'input_mode' => 'grid',
         'mapping_confirmed' => '1',
         'values' => ['126'],
@@ -1717,6 +2002,7 @@ it('prevents submission outside the collection period', function (): void {
 
     $this->actingAs($context['operator'])
         ->post(route('operator.data-statistics.store', $context['task']), [
+            ...requiredStatisticalSubmissionMetadata(),
             'input_mode' => 'grid',
             'chart_type' => 'line',
             'mapping_confirmed' => '1',
@@ -1733,6 +2019,7 @@ it('prevents an operator from submitting a task assigned to a different organiza
 
     $this->actingAs($context['operator'])
         ->post(route('operator.data-statistics.store', $otherContext['task']), [
+            ...requiredStatisticalSubmissionMetadata(),
             'input_mode' => 'grid',
             'chart_type' => 'line',
             'mapping_confirmed' => '1',
@@ -1753,6 +2040,7 @@ it('validates unsupported files before storing a statistical submission', functi
     $this->actingAs($context['operator'])
         ->from(route('operator.data-statistics.show', $context['task']))
         ->post(route('operator.data-statistics.store', $context['task']), [
+            ...requiredStatisticalSubmissionMetadata(),
             'file' => UploadedFile::fake()->create('script.exe', 10, 'application/x-msdownload'),
         ])
         ->assertRedirect(route('operator.data-statistics.show', $context['task']))
@@ -1762,7 +2050,7 @@ it('validates unsupported files before storing a statistical submission', functi
         ->and(Storage::disk('local')->allFiles('statistical-submissions'))->toBe([]);
 });
 
-it('requires metadata configured on the data master before submitting', function (): void {
+it('requires the publication metadata even if the administrator selected none', function (): void {
     $context = createOperatorTask([
         'required_metadata' => ['definition'],
     ]);
@@ -1770,6 +2058,7 @@ it('requires metadata configured on the data master before submitting', function
     $this->actingAs($context['operator'])
         ->from(route('operator.data-statistics.show', $context['task']))
         ->post(route('operator.data-statistics.store', $context['task']), [
+            ...requiredStatisticalSubmissionMetadata(),
             'input_mode' => 'grid',
             'chart_type' => 'line',
             'mapping_confirmed' => '1',
@@ -1777,9 +2066,79 @@ it('requires metadata configured on the data master before submitting', function
             'metadata' => [],
         ])
         ->assertRedirect(route('operator.data-statistics.show', $context['task']))
-        ->assertSessionHasErrors('metadata.definition');
+        ->assertSessionHasErrors([
+            'metadata.definition',
+            'metadata.coverage',
+            'metadata.frequency',
+            'metadata.data_year',
+            'metadata.source',
+        ]);
 
     expect(StatisticalSubmission::query()->count())->toBe(0);
+});
+
+it('allows metadata not selected by the administrator to be omitted', function (): void {
+    $context = createOperatorTask([
+        'required_metadata' => ['definition'],
+    ]);
+
+    $this->actingAs($context['operator'])
+        ->get(route('operator.data-statistics.show', $context['task']))
+        ->assertOk()
+        ->assertSee('Deskripsi <span class="entry-required">*</span>', false)
+        ->assertDontSee('Produsen Data <span class="entry-required">*</span>', false);
+
+    $this->actingAs($context['operator'])
+        ->post(route('operator.data-statistics.store', $context['task']), [
+            'input_mode' => 'grid',
+            'chart_type' => 'line',
+            'mapping_confirmed' => '1',
+            'values' => ['10'],
+            'metadata' => [
+                'definition' => 'Keterangan definisi data.',
+                'coverage' => 'Kota Palu',
+                'frequency' => 'Tahunan',
+                'data_year' => (string) now()->year,
+                'source' => 'Dinas Uji',
+            ],
+        ])
+        ->assertRedirect(route('operator.data-statistics.index'));
+
+    expect(StatisticalSubmission::query()->firstOrFail()->metadata)->toBe([
+        'definition' => 'Keterangan definisi data.',
+        'coverage' => 'Kota Palu',
+        'frequency' => 'Tahunan',
+        'data_year' => (string) now()->year,
+        'source' => 'Dinas Uji',
+    ]);
+});
+
+it('accepts a submission when no metadata is selected as required', function (): void {
+    Storage::fake('local');
+    $context = createOperatorTask([
+        'type' => 'attachment',
+        'required_metadata' => [],
+        'default_region' => null,
+    ]);
+
+    $this->actingAs($context['operator'])
+        ->get(route('operator.data-statistics.show', $context['task']))
+        ->assertOk()
+        ->assertSee('name="metadata[definition]"', false)
+        ->assertSee('name="metadata[source]"', false)
+        ->assertDontSee('name="metadata[producer]"', false)
+        ->assertSee('Usulan tambah/hapus metadata', false);
+
+    $this->actingAs($context['operator'])
+        ->post(route('operator.data-statistics.store', $context['task']), [
+            ...requiredStatisticalSubmissionMetadata(),
+            'file' => UploadedFile::fake()->create('laporan.pdf', 10, 'application/pdf'),
+        ])
+        ->assertRedirect(route('operator.data-statistics.index'));
+
+    expect(StatisticalSubmission::query()->firstOrFail()->metadata)->toBe(
+        requiredStatisticalSubmissionMetadata()['metadata'],
+    );
 });
 
 it('restricts data statistics pages to their intended roles', function (): void {

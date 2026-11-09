@@ -24,15 +24,23 @@ class DatasetController extends Controller
             $organizationId = $organization->getKey();
         }
 
-        $publicIndicators = $catalog->indicators($request->user(), organizationId: $organizationId);
+        $publishedIndicators = $catalog->indicators(
+            $request->user(),
+            organizationId: $organizationId,
+            includePublishedRestrictedAccess: true,
+        );
         $categories = Category::query()->orderBy('name')->get(['id', 'name']);
 
-        return view('landing.dataset', compact('organization', 'publicIndicators', 'categories'));
+        return view('landing.dataset', compact('organization', 'publishedIndicators', 'categories'));
     }
 
     public function show(Request $request, int $dataMasterId, DatasetCatalog $catalog): View
     {
-        $indicator = $catalog->indicators($request->user(), dataMasterId: $dataMasterId)->first();
+        $indicator = $catalog->indicators(
+            $request->user(),
+            dataMasterId: $dataMasterId,
+            includePublishedRestrictedAccess: true,
+        )->first();
         abort_if($indicator === null, 404);
 
         if ($indicator['access_level'] === 'public') {

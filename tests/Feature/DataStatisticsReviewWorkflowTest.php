@@ -58,6 +58,7 @@ function submitIndicatorPackage(array $context, string $value = '125'): Statisti
 {
     test()->actingAs($context['operator'])
         ->post(route('operator.data-statistics.store', $context['task']), [
+            ...requiredStatisticalSubmissionMetadata(),
             'input_mode' => 'grid',
             'chart_type' => 'bar',
             'mapping_confirmed' => '1',
@@ -66,6 +67,10 @@ function submitIndicatorPackage(array $context, string $value = '125'): Statisti
                 'definition' => 'Definisi indikator uji.',
                 'producer' => 'Dinas Uji',
                 'unit' => 'orang',
+                'coverage' => 'Kota Palu',
+                'frequency' => 'Tahunan',
+                'data_year' => (string) now()->year,
+                'source' => 'Dinas Uji',
             ],
         ])
         ->assertRedirect(route('operator.data-statistics.index'));
@@ -143,6 +148,74 @@ it('lets an administrator approve a submitted data statistics package', function
     ]);
 });
 
+it('does not automatically publish shared or excluded data after approval', function (): void {
+    foreach (['shared', 'excluded'] as $accessLevel) {
+        $context = createReviewContext();
+        $context['dataMaster']->update(['access_level' => $accessLevel]);
+        submitIndicatorPackage($context);
+        $submission = StatisticalSubmission::query()
+            ->where('collection_task_id', $context['task']->id)
+            ->firstOrFail();
+
+        $this->actingAs($context['admin'])
+            ->get(route('admin.data-statistics.review.show', $submission))
+            ->assertSee('name="publish_after_approval" value="1"', false);
+
+        $this->actingAs($context['admin'])
+            ->post(route('admin.data-statistics.review', $submission), [
+                'decision' => 'approved',
+            ])
+            ->assertRedirect(route('admin.data-statistics.index'))
+            ->assertSessionHas('status', 'Data statistik selesai diperiksa dan disetujui. Data belum dipublikasikan.');
+
+        expect($submission->fresh()->status)->toBe(StatisticalSubmission::STATUS_APPROVED)
+            ->and($submission->fresh()->published_at)->toBeNull();
+
+        $this->actingAs($context['admin'])
+            ->get(route('admin.data-statistics.index'))
+            ->assertSee('Belum dipublikasikan')
+            ->assertSee('Publikasikan');
+
+        $this->post(route('admin.data-statistics.publication', $submission), [
+            'action' => 'publish',
+        ])->assertRedirect(route('admin.data-statistics.index'));
+
+        expect($submission->fresh()->published_at)->not->toBeNull();
+    }
+});
+
+it('allows an administrator to publish shared or excluded data while approving it', function (): void {
+    foreach (['shared', 'excluded'] as $accessLevel) {
+        $context = createReviewContext();
+        $context['dataMaster']->update(['access_level' => $accessLevel]);
+        submitIndicatorPackage($context);
+        $submission = StatisticalSubmission::query()
+            ->where('collection_task_id', $context['task']->id)
+            ->firstOrFail();
+
+        $this->actingAs($context['admin'])
+            ->post(route('admin.data-statistics.review', $submission), [
+                'decision' => 'approved',
+                'publish_after_approval' => '1',
+            ])
+            ->assertRedirect(route('admin.data-statistics.index'))
+            ->assertSessionHas('status', 'Data statistik disetujui dan dipublikasikan sesuai hak akses.');
+
+        expect($submission->fresh()->status)->toBe(StatisticalSubmission::STATUS_APPROVED)
+            ->and($submission->fresh()->published_at)->not->toBeNull();
+
+        $this->get(route('dataset'))
+            ->assertOk()
+            ->assertSee($context['dataMaster']->name);
+
+        $this->assertDatabaseHas('activity_logs', [
+            'actor_id' => $context['admin']->id,
+            'organization_id' => $context['organization']->id,
+            'activity' => 'Mempublikasikan Data Statistik',
+        ]);
+    }
+});
+
 it('shows the staged review screen and records the administrator opening the submission', function (): void {
     $context = createReviewContext();
     $submission = submitIndicatorPackage($context);
@@ -151,6 +224,10 @@ it('shows the staged review screen and records the administrator opening the sub
             'definition' => 'Definisi indikator uji.',
             'producer' => 'Dinas Uji',
             'unit' => 'orang',
+            'coverage' => 'Kota Palu',
+            'frequency' => 'Tahunan',
+            'data_year' => (string) now()->year,
+            'source' => 'Dinas Uji',
             'proposal' => 'Tambahkan cakupan wilayah.',
         ],
     ]);
@@ -163,6 +240,11 @@ it('shows the staged review screen and records the administrator opening the sub
         ->assertSee('4. Keputusan')
         ->assertSee('Saya telah memeriksa dan menyetujui usulan metadata ini.')
         ->assertSee('Hak Akses')
+        ->assertSee('Cakupan Wilayah')
+        ->assertSee('Frekuensi Pembaruan')
+        ->assertSee('Tahun Data')
+        ->assertSee('Sumber Data')
+        ->assertSee('Dinas Uji')
         ->assertSee('125');
 
     expect($submission->fresh()->admin_opened_at)->not->toBeNull();
@@ -444,6 +526,7 @@ it('shows the revision note to the operator and accepts the revised data', funct
 
     $this->actingAs($context['operator'])
         ->post(route('operator.data-statistics.store', $context['task']), [
+            ...requiredStatisticalSubmissionMetadata(),
             'input_mode' => 'grid',
             'chart_type' => 'bar',
             'mapping_confirmed' => '1',
@@ -452,6 +535,10 @@ it('shows the revision note to the operator and accepts the revised data', funct
                 'definition' => 'Definisi indikator uji.',
                 'producer' => 'Dinas Uji',
                 'unit' => 'orang',
+                'coverage' => 'Kota Palu',
+                'frequency' => 'Tahunan',
+                'data_year' => (string) now()->year,
+                'source' => 'Dinas Uji',
             ],
         ])
         ->assertRedirect(route('operator.data-statistics.index'))
@@ -478,6 +565,7 @@ it('rejects a second submission when no revision was requested', function (): vo
 
     $this->actingAs($context['operator'])
         ->post(route('operator.data-statistics.store', $context['task']), [
+            ...requiredStatisticalSubmissionMetadata(),
             'input_mode' => 'grid',
             'chart_type' => 'bar',
             'mapping_confirmed' => '1',
@@ -521,6 +609,7 @@ it('lets an administrator give extra time for a late task so the operator can se
 
     $this->actingAs($context['operator'])
         ->post(route('operator.data-statistics.store', $task), [
+            ...requiredStatisticalSubmissionMetadata(),
             'input_mode' => 'grid',
             'chart_type' => 'bar',
             'mapping_confirmed' => '1',
@@ -529,6 +618,10 @@ it('lets an administrator give extra time for a late task so the operator can se
                 'definition' => 'Definisi indikator uji.',
                 'producer' => 'Dinas Uji',
                 'unit' => 'orang',
+                'coverage' => 'Kota Palu',
+                'frequency' => 'Tahunan',
+                'data_year' => (string) now()->year,
+                'source' => 'Dinas Uji',
             ],
         ])
         ->assertRedirect(route('operator.data-statistics.index'));

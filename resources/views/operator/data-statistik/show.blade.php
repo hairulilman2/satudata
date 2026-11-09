@@ -37,13 +37,17 @@
 .entry-add-row{width:max-content;}
 .entry-template-link{width:max-content;color:#1268ee;font-size:11px;font-weight:600;text-decoration:none;}
 .entry-template-link:hover{text-decoration:underline;}
-.entry-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}
-.entry-field{display:grid;gap:6px;min-width:0;}
+.entry-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:14px;}
+.entry-field{display:grid;align-content:start;gap:6px;min-width:0;}
 .entry-field label{color:#344256;font-size:11px;font-weight:600;}
 .entry-field input,.entry-field select,.entry-field textarea{width:100%;min-height:38px;padding:9px 11px;border:1px solid #dfe7ef;border-radius:7px;background:#fff;color:#475569;font:inherit;font-size:12px;}
 .entry-field input[readonly]{background:#f0f1f3;color:#7b8491;}
 .entry-field textarea{min-height:84px;resize:vertical;}
-.entry-metadata-fields{display:grid;gap:12px;}
+.entry-panel .entry-metadata-fields,.entry-section .entry-metadata-fields{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:12px;}
+.entry-panel .entry-metadata-fields .entry-field input,.entry-panel .entry-metadata-fields .entry-field select,.entry-panel .entry-metadata-fields .entry-field textarea,.entry-section .entry-metadata-fields .entry-field input,.entry-section .entry-metadata-fields .entry-field select,.entry-section .entry-metadata-fields .entry-field textarea,.entry-metadata-title{min-height:35px;padding:8px 10px;border-color:#e4e6e9;border-radius:6px;background:#ededed;color:#475569;}
+.entry-panel .entry-metadata-fields textarea,.entry-section .entry-metadata-fields textarea{min-height:48px;}
+.entry-metadata-hint{margin:0;color:#718096;font-size:10px;line-height:1.45;}
+.entry-metadata-title{width:100%;min-height:35px;padding:8px 10px;border:1px solid #e4e6e9;border-radius:6px;background:#ededed;color:#475569;font:inherit;font-size:12px;}
 .entry-required{color:#c2410c;}
 .entry-note{margin:0;color:#718096;font-size:11px;line-height:1.5;}
 .entry-error{color:#b42318;font-size:11px;}
@@ -156,7 +160,7 @@ body.dark .entry-chart-svg text,body.dark .entry-chart-legend li,body.dark .entr
 body.dark .entry-chart-svg .chart-grid{stroke:#263552;}
 body.dark .entry-chart-svg .chart-axis{stroke:#52617a;}
 body.dark .entry-chart-svg .chart-value{fill:#e4eaf5;}
-@media(max-width:600px){.entry-page{width:calc(100% - 24px);margin:18px auto;}.entry-summary,.entry-fields{grid-template-columns:1fr;}.entry-panel{padding:14px;}.entry-chart-options{grid-template-columns:1fr;}.entry-chart-svg{min-height:190px;}.entry-actions{align-items:stretch;}.entry-wizard-actions{flex-wrap:wrap;}}
+@media(max-width:600px){.entry-page{width:calc(100% - 24px);margin:18px auto;}.entry-summary,.entry-fields,.entry-metadata-fields{grid-template-columns:1fr;}.entry-panel{padding:14px;}.entry-chart-options{grid-template-columns:1fr;}.entry-chart-svg{min-height:190px;}.entry-actions{align-items:stretch;}.entry-wizard-actions{flex-wrap:wrap;}}
 </style>
 @endsection
 
@@ -322,7 +326,7 @@ body.dark .entry-chart-svg .chart-value{fill:#e4eaf5;}
         @if ($showForm)
             @if ($task->collectionPeriod->dataMaster->type === 'indicator_table')
               @if ($tableColumns !== [])
-                <form method="POST" action="{{ route('operator.data-statistics.store', $task) }}" class="entry-content" enctype="multipart/form-data">
+                <form method="POST" action="{{ route('operator.data-statistics.store', $task) }}" class="entry-content" enctype="multipart/form-data" data-recommendation-form>
                   @csrf
                   <input type="hidden" name="input_mode" value="grid">
                   @if ($editableRecommendationRows)
@@ -547,19 +551,40 @@ body.dark .entry-chart-svg .chart-value{fill:#e4eaf5;}
                   <section class="entry-section entry-recommendation-panel" id="recommendation-panel-3" role="tabpanel" aria-labelledby="recommendation-step-3" data-recommendation-panel="3" hidden>
                     <h2>Metadata wajib</h2>
                     @if (count($requiredMetadata))
-                      <div class="entry-fields">
+                      <div class="entry-fields entry-metadata-fields">
                         @foreach ($requiredMetadata as $key)
                           @if (isset($metadataLabels[$key]))
                             <div class="entry-field">
                               <label for="custom-metadata-{{ $key }}">{{ $metadataLabels[$key] }} <span class="entry-required">*</span></label>
-                              <textarea id="custom-metadata-{{ $key }}" name="metadata[{{ $key }}]" required>{{ old("metadata.{$key}", $revisionMetadata[$key] ?? '') }}</textarea>
+                              @if ($key === 'data_year')
+                                <input class="entry-metadata-number" id="custom-metadata-{{ $key }}" type="number" name="metadata[{{ $key }}]" min="1900" max="2100" step="1" inputmode="numeric" placeholder="Contoh: 2026" value="{{ old("metadata.{$key}", $revisionMetadata[$key] ?? $metadataDefaults[$key] ?? '') }}" required>
+                              @elseif ($key === 'coverage')
+                                <select id="custom-metadata-{{ $key }}" name="metadata[{{ $key }}]" required>
+                                  <option value="">Pilih cakupan wilayah</option>
+                                  @foreach ($metadataCoverageOptions as $option)
+                                    <option value="{{ $option }}" @selected(old("metadata.{$key}", $revisionMetadata[$key] ?? $metadataDefaults[$key] ?? '') === $option)>{{ $option }}</option>
+                                  @endforeach
+                                </select>
+                              @elseif ($key === 'frequency')
+                                <select id="custom-metadata-{{ $key }}" name="metadata[{{ $key }}]" required>
+                                  <option value="">Pilih frekuensi pembaruan</option>
+                                  @foreach ($metadataFrequencyOptions as $option)
+                                    <option value="{{ $option }}" @selected(old("metadata.{$key}", $revisionMetadata[$key] ?? $metadataDefaults[$key] ?? '') === $option)>{{ $option }}</option>
+                                  @endforeach
+                                </select>
+                              @elseif ($key !== 'definition')
+                                <input id="custom-metadata-{{ $key }}" type="text" name="metadata[{{ $key }}]" placeholder="{{ ['source' => 'Contoh: Dinas, survei, atau laporan sumber data', 'producer' => 'Nama instansi produsen data'][$key] ?? '' }}" value="{{ old("metadata.{$key}", $revisionMetadata[$key] ?? $metadataDefaults[$key] ?? '') }}" required>
+                              @else
+                                <textarea id="custom-metadata-{{ $key }}" name="metadata[{{ $key }}]" placeholder="Jelaskan arti, cakupan, dan cara membaca data ini." required>{{ old("metadata.{$key}", $revisionMetadata[$key] ?? $metadataDefaults[$key] ?? '') }}</textarea>
+                              @endif
+                              @if ($key === 'coverage')
+                                <p class="entry-metadata-hint">Isi wilayah yang benar-benar dicakup data, misalnya Provinsi Sulawesi Tengah atau Kabupaten/Kota Palu.</p>
+                              @endif
                               @error("metadata.{$key}") <span class="entry-error" role="alert">{{ $message }}</span> @enderror
                             </div>
                           @endif
                         @endforeach
                       </div>
-                    @else
-                      <p class="entry-note">Tidak ada metadata wajib untuk data ini.</p>
                     @endif
                     @error('metadata') <span class="entry-error" role="alert">{{ $message }}</span> @enderror
                   </section>
@@ -580,7 +605,7 @@ body.dark .entry-chart-svg .chart-value{fill:#e4eaf5;}
                 <button class="entry-step" id="entry-step-3" type="button" role="tab" aria-controls="entry-panel-3" data-wizard-step="3">4. Metadata</button>
               </div>
 
-              <form method="POST" action="{{ route('operator.data-statistics.store', $task) }}" enctype="multipart/form-data" data-entry-wizard data-current-year="{{ $currentYear }}" data-initial-step="{{ $errors->has('mapping_confirmed') || $errors->has('region_mapping') ? 1 : ($errors->has('chart_type') || $errors->has('visualization') || $errors->has('visualization.chart_type') || $errors->has('visualization.label_column') || $errors->has('visualization.value_column') ? 2 : ($errors->has('metadata') || $errors->has('metadata.definition') || $errors->has('metadata.producer') || $errors->has('metadata.unit') || $errors->has('metadata.proposal') ? 3 : 0)) }}">
+              <form method="POST" action="{{ route('operator.data-statistics.store', $task) }}" enctype="multipart/form-data" data-entry-wizard data-current-year="{{ $currentYear }}" data-initial-step="{{ $errors->has('mapping_confirmed') || $errors->has('region_mapping') ? 1 : ($errors->has('chart_type') || $errors->has('visualization') || $errors->has('visualization.chart_type') || $errors->has('visualization.label_column') || $errors->has('visualization.value_column') ? 2 : ($errors->has('metadata') || $errors->has('metadata.*') ? 3 : 0)) }}">
                 @csrf
                 <section class="entry-panel" id="entry-panel-0" role="tabpanel" aria-labelledby="entry-step-0" data-wizard-panel="0">
                   <h2>Isi data indikator</h2>
@@ -691,27 +716,43 @@ body.dark .entry-chart-svg .chart-value{fill:#e4eaf5;}
                 <section class="entry-panel" id="entry-panel-3" role="tabpanel" aria-labelledby="entry-step-3" data-wizard-panel="3" hidden>
                   <h2>Metadata</h2>
                   <p class="entry-callout">Metadata menjelaskan arti data agar tidak disalahartikan. Kolom bertanda * wajib diisi.</p>
-                  <p class="entry-subnote">
-                    Metadata wajib untuk data ini ditentukan Admin:
-                    {{ collect($requiredMetadata)->map(fn (string $key): string => $metadataLabels[$key] ?? $key)->join(', ') ?: 'tidak ada metadata wajib' }}.
-                  </p>
+                  <p class="entry-subnote">Deskripsi, cakupan wilayah, frekuensi pembaruan, tahun data, dan sumber data wajib diisi. Produsen data dan satuan mengikuti aturan Admin.</p>
                   <div class="entry-field">
                     <label for="metadata-title">Judul</label>
-                    <input id="metadata-title" type="text" value="{{ $task->collectionPeriod->dataMaster->name }} {{ $currentYear }}" readonly>
+                    <input class="entry-metadata-title" id="metadata-title" type="text" value="{{ $task->collectionPeriod->dataMaster->name }} {{ $currentYear }}" readonly>
                   </div>
                   <div class="entry-metadata-fields">
                     @foreach ($metadataLabels as $key => $label)
                       @php($required = in_array($key, $requiredMetadata, true))
                       <div class="entry-field">
                         <label for="metadata-{{ $key }}">{{ $label }} @if ($required)<span class="entry-required">*</span>@endif</label>
-                        <textarea id="metadata-{{ $key }}" name="metadata[{{ $key }}]" placeholder="{{ ['definition' => 'Jelaskan arti, cakupan, dan cara membaca data ini.', 'producer' => 'Nama instansi produsen data.', 'unit' => 'Contoh: orang, persen, unit usaha.'][$key] }}" @required($required)>{{ old("metadata.{$key}", $revisionMetadata[$key] ?? '') }}</textarea>
+                        @if ($key === 'data_year')
+                          <input class="entry-metadata-number" id="metadata-{{ $key }}" type="number" name="metadata[{{ $key }}]" min="1900" max="2100" step="1" inputmode="numeric" placeholder="Contoh: 2026" value="{{ old("metadata.{$key}", $revisionMetadata[$key] ?? $metadataDefaults[$key] ?? '') }}" @required($required)>
+                        @elseif ($key === 'coverage')
+                          <select id="metadata-{{ $key }}" name="metadata[{{ $key }}]" @required($required)>
+                            <option value="">Pilih cakupan wilayah</option>
+                            @foreach ($metadataCoverageOptions as $option)
+                              <option value="{{ $option }}" @selected(old("metadata.{$key}", $revisionMetadata[$key] ?? $metadataDefaults[$key] ?? '') === $option)>{{ $option }}</option>
+                            @endforeach
+                          </select>
+                        @elseif ($key === 'frequency')
+                          <select id="metadata-{{ $key }}" name="metadata[{{ $key }}]" @required($required)>
+                            <option value="">Pilih frekuensi pembaruan</option>
+                            @foreach ($metadataFrequencyOptions as $option)
+                              <option value="{{ $option }}" @selected(old("metadata.{$key}", $revisionMetadata[$key] ?? $metadataDefaults[$key] ?? '') === $option)>{{ $option }}</option>
+                            @endforeach
+                          </select>
+                        @elseif ($key !== 'definition')
+                          <input id="metadata-{{ $key }}" type="text" name="metadata[{{ $key }}]" placeholder="{{ ['source' => 'Contoh: Dinas, survei, atau laporan sumber data', 'producer' => 'Nama instansi produsen data'][$key] ?? '' }}" value="{{ old("metadata.{$key}", $revisionMetadata[$key] ?? $metadataDefaults[$key] ?? '') }}" @required($required)>
+                        @else
+                          <textarea id="metadata-{{ $key }}" name="metadata[{{ $key }}]" placeholder="Jelaskan arti, cakupan, dan cara membaca data ini." @required($required)>{{ old("metadata.{$key}", $revisionMetadata[$key] ?? $metadataDefaults[$key] ?? '') }}</textarea>
+                        @endif
+                        @if ($key === 'coverage')
+                          <p class="entry-metadata-hint">Isi wilayah yang benar-benar dicakup data, misalnya Provinsi Sulawesi Tengah atau Kabupaten/Kota Palu.</p>
+                        @endif
                         @error("metadata.{$key}") <span class="entry-error" role="alert">{{ $message }}</span> @enderror
                       </div>
                     @endforeach
-                  </div>
-                  <div class="entry-field">
-                    <label for="metadata-update-frequency">Pembaruan</label>
-                    <input id="metadata-update-frequency" type="text" value="{{ ['year' => 'Tahunan', 'month' => 'Bulanan', 'quarter' => 'Triwulanan', 'semester' => 'Semesteran'][$task->collectionPeriod->dataMaster->column_format] ?? 'Tidak ditentukan' }}" readonly>
                   </div>
                   <div class="entry-field">
                     <label for="metadata-proposal">Usulan tambah/hapus metadata (opsional)</label>
@@ -744,36 +785,38 @@ body.dark .entry-chart-svg .chart-value{fill:#e4eaf5;}
                     @error('file') <span class="entry-error" role="alert">{{ $message }}</span> @enderror
                   </div>
                 </section>
-                <section class="entry-section" id="entry-metadata">
-                  <h2>Metadata</h2>
-                  <p class="entry-note">Semua metadata wajib diisi sebelum mengirim data.</p>
-                  <div class="entry-metadata-fields">
-                    @foreach ($metadataLabels as $key => $label)
-                      @php($required = true)
-                      <div class="entry-field">
-                        <label for="metadata-{{ $key }}">{{ $label }} <span class="entry-required">*</span></label>
-                        <textarea id="metadata-{{ $key }}" name="metadata[{{ $key }}]" placeholder="{{ ['definition' => 'Jelaskan arti, cakupan, dan cara membaca data ini.', 'producer' => 'Nama instansi produsen data.', 'unit' => 'Contoh: orang, persen, unit usaha.'][$key] }}" required>{{ old("metadata.{$key}", $revisionMetadata[$key] ?? '') }}</textarea>
-                        @error("metadata.{$key}") <span class="entry-error" role="alert">{{ $message }}</span> @enderror
-                      </div>
-                    @endforeach
-                  </div>
-                  <div class="entry-field">
-                    <label for="metadata-proposal">Usulan tambah/hapus metadata (opsional)</label>
-                    <textarea id="metadata-proposal" name="metadata[proposal]" maxlength="1000" placeholder="Tuliskan metadata yang diusulkan untuk ditambah atau dihapus.">{{ old('metadata.proposal', $revisionMetadata['proposal'] ?? '') }}</textarea>
-                    @error('metadata.proposal') <span class="entry-error" role="alert">{{ $message }}</span> @enderror
-                  </div>
-                  @error('metadata') <span class="entry-error" role="alert">{{ $message }}</span> @enderror
-                </section>
-                </section>
                 @if (count($requiredMetadata))
                   <section class="entry-section">
                     <h2>Metadata wajib</h2>
-                    <div class="entry-fields">
+                    <div class="entry-fields entry-metadata-fields">
                       @foreach ($requiredMetadata as $key)
                         @if (isset($metadataLabels[$key]))
                           <div class="entry-field">
                             <label for="metadata-{{ $key }}">{{ $metadataLabels[$key] }} <span class="entry-required">*</span></label>
-                              <textarea id="metadata-{{ $key }}" name="metadata[{{ $key }}]" required>{{ old("metadata.{$key}", $revisionMetadata[$key] ?? '') }}</textarea>
+                            @if ($key === 'data_year')
+                              <input class="entry-metadata-number" id="metadata-{{ $key }}" type="number" name="metadata[{{ $key }}]" min="1900" max="2100" step="1" inputmode="numeric" placeholder="Contoh: 2026" value="{{ old("metadata.{$key}", $revisionMetadata[$key] ?? $metadataDefaults[$key] ?? '') }}" required>
+                            @elseif ($key === 'coverage')
+                              <select id="metadata-{{ $key }}" name="metadata[{{ $key }}]" required>
+                                <option value="">Pilih cakupan wilayah</option>
+                                @foreach ($metadataCoverageOptions as $option)
+                                  <option value="{{ $option }}" @selected(old("metadata.{$key}", $revisionMetadata[$key] ?? $metadataDefaults[$key] ?? '') === $option)>{{ $option }}</option>
+                                @endforeach
+                              </select>
+                            @elseif ($key === 'frequency')
+                              <select id="metadata-{{ $key }}" name="metadata[{{ $key }}]" required>
+                                <option value="">Pilih frekuensi pembaruan</option>
+                                @foreach ($metadataFrequencyOptions as $option)
+                                  <option value="{{ $option }}" @selected(old("metadata.{$key}", $revisionMetadata[$key] ?? $metadataDefaults[$key] ?? '') === $option)>{{ $option }}</option>
+                                @endforeach
+                              </select>
+                            @elseif ($key !== 'definition')
+                              <input id="metadata-{{ $key }}" type="text" name="metadata[{{ $key }}]" placeholder="{{ ['source' => 'Contoh: Dinas, survei, atau laporan sumber data', 'producer' => 'Nama instansi produsen data'][$key] ?? '' }}" value="{{ old("metadata.{$key}", $revisionMetadata[$key] ?? $metadataDefaults[$key] ?? '') }}" required>
+                            @else
+                              <textarea id="metadata-{{ $key }}" name="metadata[{{ $key }}]" placeholder="Jelaskan arti, cakupan, dan cara membaca data ini." required>{{ old("metadata.{$key}", $revisionMetadata[$key] ?? $metadataDefaults[$key] ?? '') }}</textarea>
+                            @endif
+                            @if ($key === 'coverage')
+                              <p class="entry-metadata-hint">Isi wilayah yang benar-benar dicakup data, misalnya Provinsi Sulawesi Tengah atau Kabupaten/Kota Palu.</p>
+                            @endif
                             @error("metadata.{$key}") <span class="entry-error" role="alert">{{ $message }}</span> @enderror
                           </div>
                         @endif
@@ -833,11 +876,7 @@ document.querySelectorAll('[data-confirm-withdraw]').forEach((form) => {
   const recommendationInitialStep = @js(
     $errors->has('table_file') ? 0 : (
       $errors->has('region_mapping') ? 1 : (
-        $errors->has('metadata')
-        || $errors->has('metadata.definition')
-        || $errors->has('metadata.producer')
-        || $errors->has('metadata.unit')
-        || $errors->has('metadata.proposal') ? 3 : 0
+        $errors->has('metadata') || $errors->has('metadata.*') ? 3 : 0
       )
     )
   );
@@ -876,6 +915,21 @@ document.querySelectorAll('[data-confirm-withdraw]').forEach((form) => {
   });
   showRecommendationStep(recommendationInitialStep);
   syncRecommendationUploadMode();
+
+  const recommendationForm = document.querySelector('[data-recommendation-form]');
+  let recommendationInvalidHandled = false;
+  recommendationForm?.addEventListener('invalid', (event) => {
+    if (recommendationInvalidHandled) return;
+    recommendationInvalidHandled = true;
+    window.setTimeout(() => { recommendationInvalidHandled = false; }, 0);
+    const field = event.target;
+    const panel = field.closest('[data-recommendation-panel]');
+    if (panel) {
+      const index = recommendationTabPanels.indexOf(panel);
+      if (index !== -1) showRecommendationStep(index);
+    }
+    field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, true);
 
   const recommendationRows = document.querySelector('[data-recommendation-rows]');
   const recommendationColumns = @js($tableColumns);
@@ -1656,6 +1710,20 @@ document.querySelectorAll('[data-confirm-withdraw]').forEach((form) => {
       document.querySelector('input[name="mapping_confirmed"]').focus();
     }
   });
+
+  let invalidFieldHandled = false;
+  wizard.addEventListener('invalid', (event) => {
+    if (invalidFieldHandled) return;
+    invalidFieldHandled = true;
+    window.setTimeout(() => { invalidFieldHandled = false; }, 0);
+    const field = event.target;
+    const panel = field.closest('[data-wizard-panel]');
+    if (panel) {
+      const index = wizardPanels.indexOf(panel);
+      if (index !== -1) showStep(index);
+    }
+    field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, true);
 
   chartTypes.forEach((button) =>
     button.setAttribute('aria-pressed', String(button.dataset.chartType === selectedChartType)),

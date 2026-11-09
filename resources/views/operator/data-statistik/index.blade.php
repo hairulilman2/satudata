@@ -35,6 +35,7 @@
                   .statistics-action{display:inline-flex;align-items:center;justify-content:center;min-height:30px;width:30px;padding:0;border-radius:6px;background:#1268ee;color:#fff;text-decoration:none;white-space:nowrap;}
                   .statistics-action:hover{background:#0758d7;}
                   .statistics-action svg{display:block;}
+.statistics-filter-submit{flex:0 0 auto;width:auto;min-width:58px;height:36px;padding:0 12px;border:0;font-size:11px;cursor:pointer;}
 .statistics-more{position:relative;}
 .statistics-more summary{display:grid;width:28px;height:30px;place-items:center;border-radius:5px;color:#2864e8;font-size:20px;line-height:1;list-style:none;cursor:pointer;}
 .statistics-more summary::-webkit-details-marker{display:none;}
@@ -74,7 +75,7 @@
             <option value="revision" @selected($filters['status'] === 'revision')>Perlu Revisi</option>
             <option value="unavailable" @selected($filters['status'] === 'unavailable')>Terkunci / Tidak Aktif</option>
           </select>
-          <button class="statistics-action" type="submit">Filter</button>
+          <button class="statistics-action statistics-filter-submit" type="submit">Filter</button>
           @if ($filters['search'] !== '' || $filters['year'] !== '' || $filters['status'] !== '')
             <a class="statistics-reset" href="{{ route('operator.data-statistics.index') }}">Reset</a>
           @endif

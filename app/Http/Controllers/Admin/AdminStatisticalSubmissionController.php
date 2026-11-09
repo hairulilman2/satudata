@@ -144,7 +144,9 @@ class AdminStatisticalSubmissionController extends Controller
             'decision' => ['required', Rule::in([StatisticalSubmission::STATUS_APPROVED, StatisticalSubmission::STATUS_REVISION])],
         ]);
         $submission->loadMissing('collectionTask.collectionPeriod.dataMaster');
-        $isIndicatorTable = $submission->collectionTask->collectionPeriod->dataMaster->type === 'indicator_table';
+        $dataMaster = $submission->collectionTask->collectionPeriod->dataMaster;
+        $isIndicatorTable = $dataMaster->type === 'indicator_table';
+        $accessLevel = $dataMaster->access_level;
         $requiresMetadataConfirmation = $decision['decision'] === StatisticalSubmission::STATUS_APPROVED
             && trim((string) ($submission->metadata['proposal'] ?? '')) !== '';
 
@@ -156,7 +158,10 @@ class AdminStatisticalSubmissionController extends Controller
             'review_note' => ['nullable', 'string', 'max:2000'],
             'revision_hours' => ['nullable', 'integer', 'between:1,720'],
             'metadata_confirmed' => [$requiresMetadataConfirmation ? 'accepted' : 'nullable'],
+            'publish_after_approval' => ['nullable', 'boolean'],
         ]);
+        $publishAfterApproval = $accessLevel === 'public'
+            || (bool) ($validated['publish_after_approval'] ?? false);
         $revisionNotes = collect($validated['revision_notes'] ?? [])
             ->map(fn (?string $note): ?string => $note === null ? null : trim($note))
             ->filter(fn (?string $note): bool => $note !== null && $note !== '')
@@ -180,7 +185,7 @@ class AdminStatisticalSubmissionController extends Controller
             ->map(fn (string $note, string $section): string => "{$section}: {$note}")
             ->implode("\n");
 
-        DB::transaction(function () use ($request, $submission, $decision, $validated, $revisionNotes, $reviewNote): void {
+        DB::transaction(function () use ($request, $submission, $decision, $validated, $revisionNotes, $reviewNote, $accessLevel, $publishAfterApproval): void {
             $lockedSubmission = StatisticalSubmission::query()
                 ->lockForUpdate()
                 ->findOrFail($submission->id);
@@ -209,7 +214,7 @@ class AdminStatisticalSubmissionController extends Controller
                     'revision_notes' => null,
                     'reviewed_by' => $request->user()->id,
                     'reviewed_at' => now(),
-                    'published_at' => now(),
+                    'published_at' => $publishAfterApproval ? now() : null,
                 ]);
 
                 ActivityLogger::record(
@@ -218,6 +223,15 @@ class AdminStatisticalSubmissionController extends Controller
                     "Kiriman {$task->collectionPeriod->dataMaster->name} untuk {$task->collectionPeriod->name} disetujui.",
                     $task->organization_id,
                 );
+
+                if ($accessLevel !== 'public' && $publishAfterApproval) {
+                    ActivityLogger::record(
+                        $request->user(),
+                        'Mempublikasikan Data Statistik',
+                        "Kiriman {$task->collectionPeriod->dataMaster->name} untuk {$task->collectionPeriod->name} dipublikasikan sesuai hak akses.",
+                        $task->organization_id,
+                    );
+                }
 
                 return;
             }
@@ -251,7 +265,11 @@ class AdminStatisticalSubmissionController extends Controller
         });
 
         $message = $decision['decision'] === StatisticalSubmission::STATUS_APPROVED
-            ? 'Data statistik selesai diperiksa dan dipublikasikan.'
+            ? ($accessLevel === 'public'
+                ? 'Data statistik selesai diperiksa dan dipublikasikan.'
+                : ($publishAfterApproval
+                    ? 'Data statistik disetujui dan dipublikasikan sesuai hak akses.'
+                    : 'Data statistik selesai diperiksa dan disetujui. Data belum dipublikasikan.'))
             : 'Permintaan revisi dikirim kepada Perangkat Daerah.';
 
         return to_route('admin.data-statistics.index')->with('status', $message);

@@ -18,7 +18,7 @@ class DashboardController extends Controller
      */
     public function index(Request $request, DatasetCatalog $catalog)
     {
-        $indicators = $catalog->indicators(null);
+        $indicators = $catalog->indicators(null, includePublishedRestrictedAccess: true);
         $normalizeRegionName = static fn (string $name): string => mb_strtolower(
             preg_replace(
                 '/[\s-]+/',

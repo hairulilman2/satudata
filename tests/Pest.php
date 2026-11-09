@@ -48,3 +48,18 @@ function something()
 {
     // ..
 }
+
+function requiredStatisticalSubmissionMetadata(): array
+{
+    return [
+        'metadata' => [
+            'definition' => 'Keterangan definisi data.',
+            'unit' => 'orang',
+            'producer' => 'Dinas Uji',
+            'coverage' => 'Kota Palu',
+            'frequency' => 'Tahunan',
+            'data_year' => (string) now()->year,
+            'source' => 'Dinas Uji',
+        ],
+    ];
+}
