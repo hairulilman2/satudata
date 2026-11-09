@@ -282,7 +282,7 @@ body.dark .db-band-blue{
 /* STATS CHARTS */
 .db-stats-head{
   display:flex;align-items:center;justify-content:space-between;
-  margin:36px 0 14px;gap:10px;flex-wrap:wrap;
+  margin:0 0 14px;gap:10px;flex-wrap:wrap;
 }
 .db-stats-head h2{
   font-size:15px;margin:0;color:#101828;
@@ -482,7 +482,7 @@ body.dark .db-panel{
   display:grid;
   grid-template-columns:1.5fr 1fr;
   gap:18px;
-  align-items:start;
+  align-items:stretch;
 }
 
 .db-panel{
@@ -997,6 +997,8 @@ body.dark .db-mini-card .mini-num{
   display:grid;
   grid-template-columns:1fr 1fr;
   gap:14px;
+  flex:1;                 
+  align-content:stretch;
 }
 
 .db-mini-card{
@@ -1007,6 +1009,7 @@ body.dark .db-mini-card .mini-num{
   display:flex;
   flex-direction:column;
   gap:6px;
+  transition:transform .25s var(--ease),box-shadow .25s var(--ease),border-color .25s var(--ease);
 }
 
 .db-mini-card .mini-top{
@@ -1130,6 +1133,41 @@ body.dark .db-mini-card .mini-num{
 
 .db-donut-legend b{color:#101828;}
 
+/* STANDAR & KUALITAS DATA */
+.db-standard-band{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  background:#fff;
+  border:1px solid var(--ink-100,#e7eaf1);
+  border-radius:14px;
+  overflow:hidden;
+}
+.db-standard-item{
+  display:flex;
+  align-items:flex-start;
+  gap:14px;
+  padding:20px 24px;
+  border-right:1px solid var(--ink-100,#e7eaf1);
+}
+.db-standard-item:last-child{border-right:none;}
+.db-standard-icon{
+  width:36px;height:36px;flex-shrink:0;
+  border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+}
+.db-standard-item h4{
+  margin:0 0 4px;font-size:14px;font-weight:700;color:#1c5cf0;
+}
+.db-standard-item p{
+  margin:0;font-size:12.5px;line-height:1.5;color:var(--ink-500,#5b6478);
+}
+
+@media (max-width:900px){
+  .db-standard-band{grid-template-columns:1fr;}
+  .db-standard-item{border-right:none;border-bottom:1px solid var(--ink-100,#e7eaf1);}
+  .db-standard-item:last-child{border-bottom:none;}
+}
+
 @media (max-width:1080px){
   .db-main-grid{grid-template-columns:1fr;}
   .db-side-grid{grid-template-columns:1fr;}
@@ -1170,7 +1208,7 @@ body.dark .db-mini-card .mini-num{
   background:linear-gradient(135deg,#0a2472 0%,#1447c9 100%);
   color:#fff;
   padding:60px 0 0;
-  margin-top:80px;
+  margin-top:48px;
 }
 
 .footer-grid{
@@ -1788,7 +1826,7 @@ body.dark .theme-switch button[aria-pressed="true"]{background:#263451;color:#f8
 </div>
 
 {{-- MAIN CONTENT SECTION --}}
-<div class="wrap" style="margin-top:36px;">
+<div class="wrap" style="margin-top:0;">
   <div class="db-main-grid">
     
     {{-- PETA INTERAKTIF --}}
@@ -2031,8 +2069,42 @@ body.dark .theme-switch button[aria-pressed="true"]{background:#263451;color:#f8
     @endif
   </section>
 </div>
+{{-- STANDAR & KUALITAS DATA --}}
+<div class="wrap" style="margin-top:37px;">
+  <div class="db-standard-band">
+    <div class="db-standard-item">
+      <div class="db-standard-icon" style="background:#e8f0fe;color:#1c5cf0;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <div>
+        <h4>Standar Data</h4>
+        <p>Mengacu pada prinsip Satu Data Indonesia untuk keterpaduan data</p>
+      </div>
+    </div>
 
+    <div class="db-standard-item">
+      <div class="db-standard-icon" style="background:#e4f7ea;color:#1a9a52;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      </div>
+      <div>
+        <h4>Metadata Baku</h4>
+        <p>Setiap dataset dilengkapi metadata terstandarisasi untuk transparansi</p>
+      </div>
+    </div>
+
+    <div class="db-standard-item">
+      <div class="db-standard-icon" style="background:#fff2e0;color:#e88a1c;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+      <div>
+        <h4>Interoperabilitas</h4>
+        <p>Format terbuka mendukung pertukaran data antar sistem pemerintah</p>
+      </div>
+    </div>
+  </div>
 </div>
+</div>
+
 
 <script nonce="{{ $cspNonce }}">
 // Count Up Animation
