@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\StatisticalSubmission;
 use App\Models\User;
+use App\Support\SultengRegions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
@@ -17,6 +18,7 @@ class DatasetCatalog
         bool $includePublishedRestrictedAccess = false,
     ): Collection
     {
+        /** @var \Illuminate\Database\Eloquent\Collection<int, StatisticalSubmission> $submissions */
         $submissions = StatisticalSubmission::query()
             ->where('status', StatisticalSubmission::STATUS_APPROVED)
             ->whereNotNull('published_at')
@@ -111,10 +113,8 @@ class DatasetCatalog
             ])
             ->values()
             ->all();
-        $mapRegions = $dataMaster->default_region !== null
-            && $dataMaster->default_region !== 'Sulawesi Tengah'
-            ? [$dataMaster->default_region]
-            : collect($regions)->pluck('name')->all();
+        $defaultRegion = SultengRegions::canonicalize((string) ($dataMaster->default_region ?? ''));
+        $mapRegions = collect($regions)->pluck('name')->all();
         if (isset($tableData['rows'])) {
             $regionColumnIndex = collect($sourceColumns)->search(
                 fn (string $column): bool => in_array(mb_strtolower(trim($column)), ['wilayah', 'daerah'], true),
@@ -130,6 +130,9 @@ class DatasetCatalog
             if ($tableMapRegions !== []) {
                 $mapRegions = $tableMapRegions;
             }
+        }
+        if ($defaultRegion !== null && $defaultRegion !== 'Sulawesi Tengah') {
+            $mapRegions = [$defaultRegion];
         }
         $tableColumns = $sourceColumns;
         $tableRows = $sourceRows;

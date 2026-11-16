@@ -100,7 +100,7 @@ it('allows an admin to update a data master', function (): void {
         'organization_id' => $otherOrganization->id,
         'default_region' => 'Kota Palu',
     ]);
-    expect($dataMaster->fresh()->required_metadata)->toBe(['producer'])
+    expect($dataMaster->fresh()->required_metadata)->toBe(['producer', 'unit'])
         ->and($dataMaster->fresh()->table_columns)->toBe(['Tahun', 'Jumlah'])
         ->and($category->id)->not->toBe($otherCategory->id);
 });

@@ -17,7 +17,6 @@ class PortalDashboardController extends Controller
         $taskCount = CollectionTask::query()->count();
         $publishedTaskCount = StatisticalSubmission::query()
             ->where('status', StatisticalSubmission::STATUS_APPROVED)
-            ->whereNotNull('published_at')
             ->count();
         $metadataProposalsCount = StatisticalSubmission::query()
             ->whereNotNull('metadata->proposal')
@@ -166,7 +165,6 @@ class PortalDashboardController extends Controller
             ->count();
         $publishedTaskCount = StatisticalSubmission::query()
             ->where('status', StatisticalSubmission::STATUS_APPROVED)
-            ->whereNotNull('published_at')
             ->whereHas('collectionTask', fn (Builder $query) => $query
                 ->where('organization_id', $organizationId))
             ->count();

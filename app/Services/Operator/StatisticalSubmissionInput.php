@@ -35,7 +35,6 @@ class StatisticalSubmissionInput
             ...DataMaster::SUBMISSION_REQUIRED_METADATA,
             ...$requiredMetadata,
         ]));
-        $requiredMetadata = array_values(array_diff($requiredMetadata, ['unit']));
         $rules = [
             'metadata' => ['nullable', 'array'],
             'metadata.proposal' => ['nullable', 'string', 'max:1000'],

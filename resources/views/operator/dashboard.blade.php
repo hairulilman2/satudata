@@ -214,14 +214,6 @@ body.dark .operator-role{background:#1b2d50;color:#9db9ff;}
         </section>
       </section>
 
-      <nav class="operator-shortcuts" aria-label="Akses cepat">
-        <a class="operator-shortcut" href="{{ route('dataset') }}">
-          <span><strong>Dataset</strong><span>Buka katalog dataset portal.</span></span><span class="operator-shortcut-arrow" aria-hidden="true">&rarr;</span>
-        </a>
-        <a class="operator-shortcut" href="{{ route('organisasi') }}">
-          <span><strong>Organisasi</strong><span>Lihat daftar organisasi dan produsen data.</span></span><span class="operator-shortcut-arrow" aria-hidden="true">&rarr;</span>
-        </a>
-      </nav>
     </main>
   </div>
 </div>

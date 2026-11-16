@@ -511,7 +511,10 @@ body.dark .entry-chart-svg .chart-value{fill:#e4eaf5;}
                             <th scope="col">Status</th>
                           </tr>
                         </thead>
-                        <tbody data-recommendation-mapping-rows></tbody>
+                        <tbody
+                          data-recommendation-mapping-rows
+                          data-default-region="{{ count($regions) === 1 ? $regions[0] : '' }}"
+                        ></tbody>
                       </table>
                     </div>
                     <p class="entry-note" data-recommendation-mapping-empty hidden>Isi kolom wilayah dan data pada langkah pertama untuk melihat pemetaan.</p>
@@ -938,6 +941,7 @@ document.querySelectorAll('[data-confirm-withdraw]').forEach((form) => {
   const recommendationRegions = @js($regions);
   const recommendationRegionCodes = @js($recommendationRegionCodes ?? []);
   const recommendationMappingRows = document.querySelector('[data-recommendation-mapping-rows]');
+  const recommendationDefaultRegion = recommendationMappingRows?.dataset.defaultRegion ?? '';
   const recommendationMappingEmpty = document.querySelector('[data-recommendation-mapping-empty]');
   const recommendationMappingError = document.querySelector('[data-recommendation-mapping-error]');
   const recommendationChartColumn = document.querySelector('[data-recommendation-chart-column]');
@@ -1020,7 +1024,7 @@ document.querySelectorAll('[data-confirm-withdraw]').forEach((form) => {
         (region) => normalizeRecommendationRegion(region) === sourceName,
       );
       const savedRegion = recommendationRegionColumnIndex === null
-        ? row.dataset.mappedRegion
+        ? (row.dataset.mappedRegion || recommendationDefaultRegion)
         : exactRegion;
       select.value = recommendationRegions.includes(savedRegion) ? savedRegion : '';
       if (regionField?.value && recommendationRegions.includes(regionField.value)) {

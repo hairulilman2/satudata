@@ -28,6 +28,17 @@ body{min-height:100vh;margin:0;background:var(--admin-bg);color:#172235;font-fam
 .admin-profile-popover a,.admin-profile-popover button{display:block;width:100%;padding:10px 14px;border:0;background:transparent;color:#526075;text-align:left;text-decoration:none;font:inherit;font-size:12px;cursor:pointer;}
 .admin-profile-popover a:hover,.admin-profile-popover button:hover{background:#f5f7fa;color:#1f2937;}
 .admin-main :where([class$="-table-wrap"],.entry-grid-wrap){max-width:100%;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-color:#aebbd0 transparent;scrollbar-width:thin;}
+.admin-pagination{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.admin-pagination-btn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:1px solid #dfe7ef;border-radius:6px;background:#fff;color:#2459a6;font-size:16px;line-height:1;text-decoration:none;}
+.admin-pagination-btn:hover{background:#eff6ff;}
+.admin-pagination-btn.is-disabled{color:#a0aec0;background:#f8fafc;cursor:default;}
+.admin-pagination-info{color:#718096;font-size:12px;}
+.admin-action-button{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:0 12px;border:1px solid;border-radius:7px;background:#fff;font:inherit;font-size:11px;font-weight:600;line-height:1;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background .15s ease,border-color .15s ease;}
+.admin-action-edit{border-color:#cfe0fb;background:#eef5ff;color:#1f6fe5;}
+.admin-action-edit:hover{border-color:#a9c8f7;background:#e2eeff;}
+.admin-action-delete{border-color:#f6d5d3;background:#fff3f2;color:#b42318;}
+.admin-action-delete:hover{border-color:#eeb5b1;background:#ffe9e7;}
+.admin-action-button:focus-visible{outline:2px solid #2864e8;outline-offset:2px;}
 @media(max-width:760px){
   .admin-shell{grid-template-columns:1fr;}
   .admin-sidebar{position:static;height:auto;padding:14px 12px 10px;}

@@ -22,10 +22,6 @@
 .periode-status{display:inline-block;padding:5px 10px;border-radius:999px;background:#d9f4e2;color:#247545;font-size:10px;font-weight:600;white-space:nowrap;}
 .periode-deadline-expired{display:block;margin-top:5px;color:#ad2929;font-size:10px;font-weight:600;}
 .periode-row-actions{display:flex;align-items:center;gap:7px;}
-.periode-row-actions button{min-height:30px;padding:0 10px;border:1px solid #dfe7ef;border-radius:6px;background:#fff;color:#2459a6;font:inherit;font-size:11px;font-weight:600;cursor:pointer;}
-.periode-row-actions button:hover{background:#eff6ff;}
-.periode-row-actions .periode-delete{border-color:#f1d7d7;color:#b42318;}
-.periode-row-actions .periode-delete:hover{background:#fff1f0;}
 .periode-alert{margin:12px 24px 0;padding:10px 12px;border-radius:7px;font-size:12px;}
 .periode-alert.is-error{background:#fff1f0;color:#a52822;}
 .periode-modal{width:min(680px,calc(100% - 28px));max-width:none;max-height:calc(100% - 32px);padding:0;border:1px solid #dce5ef;border-radius:12px;box-shadow:0 20px 60px #102a4c33;}
@@ -109,6 +105,7 @@
                   <div class="periode-row-actions">
                     <button
                       type="button"
+                      class="admin-action-button admin-action-edit"
                       data-edit-period
                       data-update-url="{{ route('admin.collection-periods.update', $task->collectionPeriod) }}"
                       data-period-id="{{ $task->collectionPeriod->id }}"
@@ -119,7 +116,7 @@
                     <form method="POST" action="{{ route('admin.collection-periods.destroy', $task->collectionPeriod) }}" data-delete-period>
                       @csrf
                       @method('DELETE')
-                      <button class="periode-delete" type="submit">Hapus</button>
+                      <button class="admin-action-button admin-action-delete" type="submit">Hapus</button>
                     </form>
                   </div>
                 </td>
@@ -169,7 +166,7 @@
       @error('ends_on') <span role="alert">{{ $message }}</span> @enderror
     </div>
     @if ($dataMasters->isEmpty())
-      <p class="periode-note" role="status">Tambahkan Data Induk beserta OPD penanggung jawabnya terlebih dahulu sebelum membuka periode.</p>
+      <p class="periode-note" role="status">Tambahkan Data Induk dan Perangkat Daerah terlebih dahulu sebelum membuka periode. Periode dibuat untuk OPD penanggung jawab Data Induk.</p>
     @else
       <p class="periode-note">Sistem membuat satu lembar tugas untuk OPD penanggung jawab Data Induk yang dipilih.</p>
     @endif

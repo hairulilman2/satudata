@@ -83,7 +83,7 @@ it('creates a data master and issues one collection task to the selected organiz
         ->assertRedirect(route('admin.data-masters.index'));
 
     $dataMaster = DataMaster::query()->firstOrFail();
-    expect($dataMaster->required_metadata)->toBe(['definition', 'producer', 'unit']);
+    expect($dataMaster->required_metadata)->toBe(['producer', 'unit']);
 
     $this->assertDatabaseHas('data_masters', [
         'id' => $dataMaster->id,

@@ -38,6 +38,40 @@ final class SultengRegions
         'Kota Palu',
     ];
 
+    public static function canonicalize(string $value): ?string
+    {
+        $normalized = trim((string) $value);
+        if ($normalized === '') {
+            return null;
+        }
+
+        $withoutPrefix = preg_replace('/^(kabupaten|kab\.?|kota)\s*/iu', '', $normalized);
+        $lookup = $withoutPrefix !== null ? trim($withoutPrefix) : $normalized;
+
+        $aliases = [
+            'palu' => 'Kota Palu',
+            'donggala' => 'Kabupaten Donggala',
+            'parigi moutong' => 'Kabupaten Parigi Moutong',
+            'tolitoli' => 'Kabupaten Tolitoli',
+            'banggai' => 'Kabupaten Banggai',
+            'poso' => 'Kabupaten Poso',
+            'buol' => 'Kabupaten Buol',
+            'morowali' => 'Kabupaten Morowali',
+            'sigi' => 'Kabupaten Sigi',
+            'tojo una-una' => 'Kabupaten Tojo Una-Una',
+            'banggai laut' => 'Kabupaten Banggai Laut',
+            'banggai kepulauan' => 'Kabupaten Banggai Kepulauan',
+            'morowali utara' => 'Kabupaten Morowali Utara',
+            'sulawesi tengah' => 'Sulawesi Tengah',
+        ];
+
+        if (isset($aliases[mb_strtolower($lookup)])) {
+            return $aliases[mb_strtolower($lookup)];
+        }
+
+        return in_array($normalized, self::NAMES, true) ? $normalized : null;
+    }
+
     public static function options(): array
     {
         return ['Sulawesi Tengah', ...self::NAMES];

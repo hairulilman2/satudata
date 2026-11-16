@@ -26,7 +26,7 @@ class OperatorStatisticalTemplateController extends OperatorDataStatisticsTaskCo
             $regionColumnIndex = collect($columns)->search(
                 fn (string $column): bool => in_array(mb_strtolower(trim($column)), ['daerah', 'wilayah'], true),
             );
-            $templateRegions = $regionColumnIndex !== false && $dataMaster->default_region === 'Sulawesi Tengah'
+            $templateRegions = $regionColumnIndex !== false
                 ? SultengRegions::NAMES
                 : [''];
 

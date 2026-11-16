@@ -14,6 +14,7 @@ class OperatorStatisticalSubmissionDetailController extends OperatorDataStatisti
     private const METADATA_LABELS = [
         'definition' => 'Deskripsi',
         'producer' => 'Produsen Data',
+        'unit' => 'Satuan',
         'coverage' => 'Cakupan Wilayah',
         'frequency' => 'Frekuensi Pembaruan',
         'data_year' => 'Tahun Data',
@@ -24,8 +25,8 @@ class OperatorStatisticalSubmissionDetailController extends OperatorDataStatisti
     {
         $collectionTask = $this->taskForOperator($request, $task);
         $dataMaster = $collectionTask->collectionPeriod->dataMaster;
-        $regions = $this->regionsFor($collectionTask);
         $tableColumns = $dataMaster->table_columns ?? [];
+        $regions = $this->regionsFor($collectionTask);
         $editableRecommendationRows = $tableColumns !== [];
         $regionColumnIndex = collect($tableColumns)->search(
             fn (string $column): bool => in_array(mb_strtolower(trim($column)), ['daerah', 'wilayah'], true),

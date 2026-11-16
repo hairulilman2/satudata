@@ -159,9 +159,13 @@ class AdminStatisticalSubmissionController extends Controller
             'revision_hours' => ['nullable', 'integer', 'between:1,720'],
             'metadata_confirmed' => [$requiresMetadataConfirmation ? 'accepted' : 'nullable'],
             'publish_after_approval' => ['nullable', 'boolean'],
+            'publication_choice' => ['nullable', Rule::in(['public', 'private'])],
         ]);
-        $publishAfterApproval = $accessLevel === 'public'
-            || (bool) ($validated['publish_after_approval'] ?? false);
+        $publishAfterApproval = match ($validated['publication_choice'] ?? null) {
+            'public' => true,
+            'private' => false,
+            default => $accessLevel === 'public' || (bool) ($validated['publish_after_approval'] ?? false),
+        };
         $revisionNotes = collect($validated['revision_notes'] ?? [])
             ->map(fn (?string $note): ?string => $note === null ? null : trim($note))
             ->filter(fn (?string $note): bool => $note !== null && $note !== '')
@@ -265,11 +269,11 @@ class AdminStatisticalSubmissionController extends Controller
         });
 
         $message = $decision['decision'] === StatisticalSubmission::STATUS_APPROVED
-            ? ($accessLevel === 'public'
-                ? 'Data statistik selesai diperiksa dan dipublikasikan.'
-                : ($publishAfterApproval
-                    ? 'Data statistik disetujui dan dipublikasikan sesuai hak akses.'
-                    : 'Data statistik selesai diperiksa dan disetujui. Data belum dipublikasikan.'))
+            ? ($publishAfterApproval
+                ? ($accessLevel === 'public'
+                    ? 'Data statistik selesai diperiksa dan dipublikasikan.'
+                    : 'Data statistik disetujui dan dipublikasikan sesuai hak akses.')
+                : 'Data statistik selesai diperiksa dan disetujui. Data belum dipublikasikan.')
             : 'Permintaan revisi dikirim kepada Perangkat Daerah.';
 
         return to_route('admin.data-statistics.index')->with('status', $message);
@@ -352,7 +356,13 @@ class AdminStatisticalSubmissionController extends Controller
             $chartType = 'bar';
         }
 
-        if (is_array($tableData['values'] ?? null)) {
+        $columns = $tableData['columns'] ?? [];
+        $rows = $tableData['rows'] ?? [];
+        if (! is_array($columns) || ! is_array($rows) || $columns === [] || $rows === []) {
+            if (! is_array($tableData['values'] ?? null)) {
+                return [];
+            }
+
             $points = [];
             foreach ($tableData['values'] as $row) {
                 if (! is_array($row) || ($value = $this->chartNumber($row['value'] ?? null)) === null) {
@@ -371,12 +381,6 @@ class AdminStatisticalSubmissionController extends Controller
                 'chartType' => $chartType,
                 'points' => $points,
             ]]);
-        }
-
-        $columns = $tableData['columns'] ?? [];
-        $rows = $tableData['rows'] ?? [];
-        if (! is_array($columns) || ! is_array($rows) || $columns === [] || $rows === []) {
-            return [];
         }
 
         $selectedValueColumn = filter_var($visualization['value_column'] ?? null, FILTER_VALIDATE_INT);

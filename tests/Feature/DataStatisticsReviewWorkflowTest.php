@@ -92,6 +92,7 @@ it('lets an administrator approve a submitted data statistics package', function
         ->post(route('admin.data-statistics.review', $submission), [
             'decision' => 'approved',
             'review_note' => 'Nilai sudah sesuai.',
+            'publication_choice' => 'public',
         ])
         ->assertRedirect(route('admin.data-statistics.index'))
         ->assertSessionHas('status', 'Data statistik selesai diperiksa dan dipublikasikan.');
@@ -159,7 +160,8 @@ it('does not automatically publish shared or excluded data after approval', func
 
         $this->actingAs($context['admin'])
             ->get(route('admin.data-statistics.review.show', $submission))
-            ->assertSee('name="publish_after_approval" value="1"', false);
+            ->assertSee('data-publication-choice="public"', false)
+            ->assertSee('data-publication-choice="private"', false);
 
         $this->actingAs($context['admin'])
             ->post(route('admin.data-statistics.review', $submission), [
@@ -182,6 +184,26 @@ it('does not automatically publish shared or excluded data after approval', func
 
         expect($submission->fresh()->published_at)->not->toBeNull();
     }
+});
+
+it('approves an administrator choice to keep a public-access submission private', function (): void {
+    $context = createReviewContext();
+    $submission = submitIndicatorPackage($context);
+
+    $this->actingAs($context['admin'])
+        ->post(route('admin.data-statistics.review', $submission), [
+            'decision' => 'approved',
+            'publication_choice' => 'private',
+        ])
+        ->assertRedirect(route('admin.data-statistics.index'))
+        ->assertSessionHas('status', 'Data statistik selesai diperiksa dan disetujui. Data belum dipublikasikan.');
+
+    $submission->refresh();
+
+    expect($submission->status)->toBe(StatisticalSubmission::STATUS_APPROVED)
+        ->and($submission->published_at)->toBeNull();
+
+    expect($context['dataMaster']->fresh()->access_level)->toBe('public');
 });
 
 it('allows an administrator to publish shared or excluded data while approving it', function (): void {

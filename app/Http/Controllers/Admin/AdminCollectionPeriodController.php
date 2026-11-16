@@ -79,7 +79,8 @@ class AdminCollectionPeriodController extends Controller
             ActivityLogger::record(
                 $request->user(),
                 'Membuka Periode Pengumpulan',
-                "{$period->name} untuk {$dataMaster->name} dibuka bagi {$dataMaster->organization->name} sampai {$period->ends_on->translatedFormat('d M Y')}.",
+                "{$period->name} untuk {$dataMaster->name} dibuka bagi {$dataMaster->organization->name} sampai "
+                    .CarbonImmutable::parse($period->ends_on)->translatedFormat('d M Y').'.',
                 $dataMaster->organization_id,
             );
         });

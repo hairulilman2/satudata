@@ -53,6 +53,31 @@ class PortalAccess
             return false;
         }
 
+        if (static::allowedEntries() === []) {
+            return false;
+        }
+
+        if ($user->role === 'admin') {
+            return true;
+        }
+
+        if ($user->role === 'operator' && $user->organization()->exists()) {
+            return true;
+        }
+
+        return static::allows($user->email);
+    }
+
+    public static function allowsUserForLogin(?User $user): bool
+    {
+        if ($user === null || ! $user->is_active) {
+            return false;
+        }
+
+        if (static::allowedEntries() === []) {
+            return false;
+        }
+
         if ($user->role === 'operator' && $user->organization()->exists()) {
             return true;
         }

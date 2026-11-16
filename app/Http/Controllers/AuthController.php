@@ -51,6 +51,20 @@ class AuthController extends Controller
         ) {
             $lockSeconds = LoginThrottle::hit($credentials['email'], $ip);
 
+            if ($user instanceof User) {
+                Log::warning('Login ditolak karena kredensial tidak valid.', [
+                    'email' => $credentials['email'],
+                    'ip' => $ip,
+                    'user_found' => true,
+                ]);
+            } else {
+                Log::warning('Login ditolak karena akun tidak ditemukan.', [
+                    'email' => $credentials['email'],
+                    'ip' => $ip,
+                    'user_found' => false,
+                ]);
+            }
+
             return back()
                 ->withErrors(['email' => $lockSeconds > 0
                     ? self::lockoutMessage($lockSeconds)
@@ -60,11 +74,12 @@ class AuthController extends Controller
                 ->onlyInput('email');
         }
 
-        if (! PortalAccess::allowsUser($user)) {
+        if (! PortalAccess::allowsUserForLogin($user)) {
             Log::warning('Login ditolak karena akun tidak memiliki akses portal.', [
                 'email' => $credentials['email'],
                 'ip' => $request->ip(),
                 'daftar_akses_terisi' => PortalAccess::isConfigured(),
+                'user_found' => true,
             ]);
 
             return back()

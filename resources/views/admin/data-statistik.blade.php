@@ -123,7 +123,10 @@
                 <td class="admin-statistics-number">{{ $tasks->firstItem() + $loop->index }}</td>
                 <td class="admin-statistics-organization">{{ $task->organization->name }}</td>
                 <td>{{ $dataMaster->code ?: '—' }}</td>
-                <td><span class="admin-statistics-name">{{ $dataMaster->name }}</span></td>
+                <td>
+                  <span class="admin-statistics-name">{{ $dataMaster->name }}</span>
+                  <span class="admin-statistics-reviewer">{{ $dataMaster->recommendation_request_id ? 'Rekomendasi OPD' : 'Periode Pengumpulan' }}</span>
+                </td>
                 <td>{{ $task->collectionPeriod->name }}</td>
                 <td class="admin-statistics-sent">{{ $submission?->submitted_at?->translatedFormat('d M Y, H:i') ?? '—' }}</td>
                 <td>
@@ -177,7 +180,13 @@
                               </form>
                             @endif
                             <a class="admin-statistics-action-link" href="{{ route('admin.data-statistics.excel', $submission) }}">Unduh Excel (CSV)</a>
-                            <a class="admin-statistics-action-link" href="{{ route('admin.data-statistics.pdf', $submission) }}" target="_blank" rel="noopener">Unduh PDF</a>
+                            <a class="admin-statistics-action-link" href="{{ route('admin.data-statistics.pdf', $submission) }}" target="_blank" rel="noopener">
+                              @if ($submission->file_path && strtolower(pathinfo($submission->original_filename ?? '', PATHINFO_EXTENSION)) === 'pdf')
+                                Unduh {{ $submission->original_filename }}
+                              @else
+                                Unduh PDF
+                              @endif
+                            </a>
                           @endif
                         </div>
                       </details>

@@ -17,6 +17,10 @@
 .admin-review-panel{display:grid;gap:14px;padding:18px;border:1px solid #e3eaf2;border-radius:10px;background:#fff;}
 .admin-review-panel[hidden]{display:none;}
 .admin-review-callout{margin:0;padding:12px 14px;border-radius:7px;background:#eef4ff;color:#344256;font-size:12px;line-height:1.55;}
+.admin-review-decision-card{overflow:hidden;border:1px solid #e3eaf2;border-radius:9px;background:#fff;}
+.admin-review-decision-heading{margin:10px 12px 0;padding:9px 10px;border-radius:6px;background:#eef4ff;color:#344256;font-size:12px;font-weight:700;}
+.admin-review-decision-content{display:grid;gap:6px;padding:10px 13px 13px;color:#344256;font-size:11px;line-height:1.5;}
+.admin-review-decision-content p{margin:0;}
 .admin-review-subnote{margin:0;color:#718096;font-size:11px;line-height:1.5;}
 .admin-review-table-wrap{overflow-x:auto;border:1px solid #e3eaf2;border-radius:7px;}
 .admin-review-table{width:100%;border-collapse:collapse;font-size:11px;}
@@ -100,6 +104,7 @@
 
       <form method="POST" action="{{ route('admin.data-statistics.review', $submission) }}" data-admin-review-form>
         @csrf
+        <input type="hidden" name="publication_choice" value="">
         <section class="admin-review-panel" id="admin-review-panel-0" role="tabpanel" aria-labelledby="admin-review-tab-0" data-review-panel="0">
           <p class="admin-review-callout">
             Periksa kelengkapan file atau angka data yang dikirim oleh {{ $task->organization->name }}.
@@ -263,6 +268,7 @@
                 <button class="admin-review-chart-type" type="button" data-review-chart-type="line" aria-pressed="false">Garis</button>
                 <button class="admin-review-chart-type" type="button" data-review-chart-type="donut" aria-pressed="false">Donat</button>
               </div>
+              <h3 data-review-chart-heading>{{ $visualizationSeries[0]['label'] }}</h3>
               <div class="admin-review-chart-frame">
                 <svg class="admin-review-chart" id="admin-review-chart" viewBox="0 0 900 300" role="img" aria-label="Pratinjau visualisasi data" preserveAspectRatio="xMidYMid meet"></svg>
               </div>
@@ -291,26 +297,24 @@
         </section>
 
         <section class="admin-review-panel" id="admin-review-panel-3" role="tabpanel" aria-labelledby="admin-review-tab-3" data-review-panel="3" hidden>
-          <p class="admin-review-callout"><strong>Keputusan</strong><br>
-            Hak akses dari Daftar Data Induk: {{ ['public' => 'Publik', 'shared' => 'Bagi Pakai', 'excluded' => 'Dikecualikan'][$dataMaster->access_level] ?? $dataMaster->access_level }}.
-            @if ($dataMaster->access_level === 'public')
-              Jika diterima, data dapat ditayangkan di Portal Publik.
-            @elseif ($dataMaster->access_level === 'shared')
-              Jika diterima, data belum dipublikasikan. Admin dapat mempublikasikannya secara manual untuk OPD yang berhak.
-            @else
-              Jika diterima, data belum dipublikasikan. Admin dapat mengatur publikasi secara manual; data tidak ditayangkan di Portal Publik.
-            @endif
-          </p>
+          <div class="admin-review-decision-card">
+            <h2 class="admin-review-decision-heading">Keputusan</h2>
+            <div class="admin-review-decision-content">
+              <p>Hak akses dari Data Induk: {{ ['public' => 'Publik', 'shared' => 'Bagi Pakai', 'excluded' => 'Dikecualikan'][$dataMaster->access_level] ?? $dataMaster->access_level }}.</p>
+              <p><strong>Publik:</strong>
+                @if ($dataMaster->access_level === 'public')
+                  data diterbitkan di halaman publik dan tersedia melalui REST API.
+                @else
+                  data diterbitkan mengikuti hak akses {{ ['shared' => 'Bagi Pakai', 'excluded' => 'Dikecualikan'][$dataMaster->access_level] ?? $dataMaster->access_level }} pada Data Induk.
+                @endif
+              </p>
+              <p><strong>Privat:</strong> data disetujui tanpa diterbitkan.</p>
+            </div>
+          </div>
           @if ($submission->review_note)
             <p class="admin-review-subnote"><strong>Catatan tinjauan sebelumnya:</strong> {{ $submission->review_note }}</p>
           @endif
           @if ($submission->isPendingReview())
-            @if ($dataMaster->access_level !== 'public')
-              <label class="admin-review-callout">
-                <input type="checkbox" name="publish_after_approval" value="1" @checked(old('publish_after_approval'))>
-                Publikasikan setelah disetujui sesuai hak akses {{ $dataMaster->access_level === 'shared' ? 'Bagi Pakai' : 'Dikecualikan' }}.
-              </label>
-            @endif
             <div class="admin-review-field">
               <label for="admin-review-final-note">Catatan untuk OPD jika dikembalikan</label>
               <textarea id="admin-review-final-note" name="review_note" maxlength="2000" placeholder="Isi catatan bila data dikembalikan untuk revisi">{{ old('review_note') }}</textarea>
@@ -324,7 +328,8 @@
             @error('revision_notes.data') <span class="admin-review-error" role="alert">{{ $message }}</span> @enderror
             <div class="admin-review-actions">
               <button class="admin-review-button is-revision" type="submit" name="decision" value="revision">Kembalikan ke OPD</button>
-              <button class="admin-review-button" type="submit" name="decision" value="approved">Terima</button>
+              <button class="admin-review-button" type="submit" name="decision" value="approved" data-publication-choice="public">Publik</button>
+              <button class="admin-review-button" type="submit" name="decision" value="approved" data-publication-choice="private">Privat</button>
             </div>
           @endif
         </section>
@@ -339,6 +344,7 @@
 const reviewPage = document.querySelector('.admin-review');
 const reviewTabs = [...document.querySelectorAll('[data-review-step]')];
 const reviewPanels = [...document.querySelectorAll('[data-review-panel]')];
+const reviewForm = document.querySelector('[data-admin-review-form]');
 const reviewCharts = [...document.querySelectorAll('[data-admin-chart]')];
 const reviewChartButtons = [...document.querySelectorAll('[data-admin-chart-type]')];
 const chartColors = ['#3f66e8', '#17a673', '#e58a18', '#9254de', '#08a6b2', '#d9485f', '#64748b', '#c43ca5'];
@@ -570,6 +576,13 @@ document.querySelectorAll('[data-review-previous]').forEach((button) => {
 
 showReviewStep(Number(reviewPage.dataset.reviewInitialStep || 0));
 
+reviewForm?.addEventListener('submit', (event) => {
+  const choice = event.submitter?.dataset.publicationChoice;
+  if (choice) {
+    reviewForm.querySelector('[name="publication_choice"]').value = choice;
+  }
+});
+
 @if ($isIndicatorTable && !empty($submission->table_data) && $visualizationSeries !== [])
 (() => {
   const columns = @json($reviewColumns);
@@ -579,6 +592,7 @@ showReviewStep(Number(reviewPage.dataset.reviewInitialStep || 0));
   const savedVisualization = @json($reviewVisualization);
   const labelSelect = document.querySelector('#admin-review-label-column');
   const valueSelect = document.querySelector('#admin-review-value-column');
+  const chartHeading = document.querySelector('[data-review-chart-heading]');
   const svg = document.querySelector('#admin-review-chart');
   const legend = document.querySelector('#admin-review-chart-legend');
   const chartButtons = [...document.querySelectorAll('[data-review-chart-type]')];
@@ -669,6 +683,7 @@ showReviewStep(Number(reviewPage.dataset.reviewInitialStep || 0));
   }
 
   function drawChart() {
+    chartHeading.textContent = columns[Number(valueSelect.value)] ?? 'Visualisasi data';
     svg.replaceChildren();
     legend.replaceChildren();
     chartButtons.forEach(button => {

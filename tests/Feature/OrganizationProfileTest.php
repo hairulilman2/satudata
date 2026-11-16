@@ -114,7 +114,7 @@ it('shows selected OPD details on the organizations landing page', function (): 
         ->assertSee('Dataset BADAN DATA DAERAH')
         ->assertSee('Data Penduduk 2025')
         ->assertDontSee('Data Belum Disetujui')
-        ->assertDontSee('Data Internal');
+        ->assertSee('Data Internal');
 });
 
 it('shows only organizations with a completed profile in the compact grid', function (): void {

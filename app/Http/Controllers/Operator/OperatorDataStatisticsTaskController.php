@@ -33,10 +33,12 @@ abstract class OperatorDataStatisticsTaskController extends Controller
 
     protected function regionsFor(CollectionTask $task): array
     {
-        $defaultRegion = $task->collectionPeriod->dataMaster->default_region;
+        $defaultRegion = SultengRegions::canonicalize((string) ($task->collectionPeriod->dataMaster->default_region ?? ''));
 
-        return in_array($defaultRegion, SultengRegions::NAMES, true)
-            ? [$defaultRegion]
-            : SultengRegions::NAMES;
+        if ($defaultRegion !== null && $defaultRegion !== 'Sulawesi Tengah') {
+            return [$defaultRegion];
+        }
+
+        return SultengRegions::NAMES;
     }
 }

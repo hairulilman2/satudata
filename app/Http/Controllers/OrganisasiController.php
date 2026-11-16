@@ -92,6 +92,7 @@ class OrganisasiController extends Controller
 
     private function organizationSummary(Organization $organization): array
     {
+        /** @var \Illuminate\Database\Eloquent\Collection<int, StatisticalSubmission> $approvedSubmissions */
         $approvedSubmissions = StatisticalSubmission::query()
             ->select(['id', 'collection_task_id', 'reviewed_at', 'submitted_at'])
             ->where('status', StatisticalSubmission::STATUS_APPROVED)

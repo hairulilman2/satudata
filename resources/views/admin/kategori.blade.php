@@ -319,46 +319,12 @@ body {
 }
 
 .category-row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
   text-align: right;
   white-space: nowrap;
-}
-
-.category-action {
-  min-height: 32px;
-  padding: 0 13px;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  font: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-
-.category-action + .category-action {
-  margin-left: 6px;
-}
-
-.category-action-edit {
-  border-color: #cfe0fb;
-  background: #eef5ff;
-  color: #1f6fe5;
-}
-
-.category-action-edit:hover {
-  border-color: #a9c8f7;
-  background: #e2eeff;
-}
-
-.category-action-delete {
-  border-color: #f6d5d3;
-  background: #fff3f2;
-  color: #b42318;
-}
-
-.category-action-delete:hover {
-  border-color: #eeb5b1;
-  background: #ffe9e7;
 }
 
 .category-empty {
@@ -511,8 +477,8 @@ body {
         <td>${item.code ? `<span class="category-code">${escapeHtml(item.code)}</span>` : '<span class="category-code is-empty">—</span>'}</td>
         <td class="category-name">${escapeHtml(item.name)}</td>
         <td class="category-row-actions">
-          <button type="button" class="category-action category-action-edit btn-edit" data-id="${item.id}">Edit</button>
-          <button type="button" class="category-action category-action-delete btn-delete" data-id="${item.id}">Hapus</button>
+          <button type="button" class="admin-action-button admin-action-edit btn-edit" data-id="${item.id}">Edit</button>
+          <button type="button" class="admin-action-button admin-action-delete btn-delete" data-id="${item.id}">Hapus</button>
         </td>
       </tr>
     `).join('\n');

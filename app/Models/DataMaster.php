@@ -14,7 +14,7 @@ class DataMaster extends Model
 {
     use HasFactory;
 
-    public const METADATA_KEYS = ['producer'];
+    public const METADATA_KEYS = ['producer', 'unit'];
 
     public const SUBMISSION_REQUIRED_METADATA = ['definition', 'coverage', 'frequency', 'data_year', 'source'];
 

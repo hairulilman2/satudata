@@ -75,7 +75,7 @@ it('shows available tasks as drafts until the operator submits them', function (
 });
 
 it('requires the operator to provide the five publication metadata fields', function (): void {
-    $context = createOperatorTask(['required_metadata' => ['producer', 'unit']]);
+    $context = createOperatorTask();
 
     $this->actingAs($context['operator'])
         ->get(route('operator.data-statistics.show', $context['task']))
@@ -95,8 +95,9 @@ it('requires the operator to provide the five publication metadata fields', func
         ->assertDontSee('<option value="Bulanan">', false)
         ->assertSee('name="metadata[data_year]"', false)
         ->assertSee('name="metadata[source]"', false)
-        ->assertDontSee('Satuan')
-        ->assertDontSee('name="metadata[unit]"', false);
+        ->assertSee('Satuan')
+        ->assertSee('name="metadata[unit]"', false)
+        ->assertDontSee('name="metadata[unit]" required', false);
 
     $this->post(route('operator.data-statistics.store', $context['task']), [
         'input_mode' => 'grid',
@@ -882,7 +883,7 @@ it('requires every populated recommendation row without a region column to be ma
 
 it('rejects recommendation row mappings outside the available region list', function (): void {
     $context = createOperatorTask([
-        'default_region' => null,
+        'default_region' => 'Kota Palu',
         'table_columns' => ['Jumlah', 'Luas'],
     ]);
     $recommendation = RecommendationRequest::query()->create([
@@ -897,6 +898,11 @@ it('rejects recommendation row mappings outside the available region list', func
     $context['dataMaster']->update([
         'recommendation_request_id' => $recommendation->id,
     ]);
+
+    $this->actingAs($context['operator'])
+        ->get(route('operator.data-statistics.show', $context['task']))
+        ->assertOk()
+        ->assertSee('data-default-region="Kota Palu"', false);
 
     $this->actingAs($context['operator'])
         ->from(route('operator.data-statistics.show', $context['task']))
@@ -1095,7 +1101,7 @@ it('shows submitted public indicators using the chart type selected by the opera
 
     $this->get(route('dataset'))
         ->assertSee('Indikator Grafik Publik')
-        ->assertDontSee('Indikator Internal')
+        ->assertSee('Indikator Internal')
         ->assertSee('data-chart-type="donut"', false)
         ->assertSee('data-public-map', false)
         ->assertSee('Unduh CSV')
@@ -1536,6 +1542,52 @@ it('allows excluded data without an assignment and limits access to its responsi
         ->visibleTo($otherOperator)
         ->whereKey($dataMaster->id)
         ->exists())->toBeFalse();
+});
+
+it('accepts a short region alias like Palu as the single default map origin', function (): void {
+    $context = createOperatorTask([
+        'default_region' => 'Palu',
+        'name' => 'Indikator Peta Palu',
+    ]);
+
+    $this->actingAs($context['operator'])
+        ->get(route('operator.data-statistics.show', $context['task']))
+        ->assertOk()
+        ->assertSee('Kota Palu', false);
+});
+
+it('keeps a single default region fixed to the configured map origin instead of overwriting it with all row regions', function (): void {
+    $context = createOperatorTask([
+        'default_region' => 'Kota Palu',
+        'name' => 'Indikator Peta Palu',
+    ]);
+
+    StatisticalSubmission::query()->create([
+        'collection_task_id' => $context['task']->id,
+        'submitted_by' => $context['operator']->id,
+        'status' => StatisticalSubmission::STATUS_APPROVED,
+        'published_at' => now(),
+        'table_data' => [
+            'period' => 'Tahun '.now()->year,
+            'columns' => ['Wilayah', 'Jumlah'],
+            'rows' => [
+                ['Kota Palu', '125'],
+                ['Kabupaten Donggala', '50'],
+            ],
+            'region_mapping' => ['Kota Palu', 'Kabupaten Donggala'],
+            'values' => [
+                ['region' => 'Kota Palu', 'value' => '125'],
+                ['region' => 'Kabupaten Donggala', 'value' => '50'],
+            ],
+        ],
+        'metadata' => ['unit' => 'orang'],
+        'submitted_at' => now(),
+    ]);
+
+    $this->getJson(route('api.datasets.index'))
+        ->assertOk()
+        ->assertJsonCount(1, 'data.0.map_regions')
+        ->assertJsonPath('data.0.map_regions.0', 'Kota Palu');
 });
 
 it('publishes only approved public datasets through the REST API and CSV download', function (): void {

@@ -15,10 +15,6 @@
 .induk-button:hover{background:#0758d7;}
 .induk-actions-cell{white-space:nowrap;}
 .induk-row-actions{display:flex;align-items:center;gap:6px;}
-.induk-row-action{height:29px;padding:0 9px;border:1px solid #dfe7ef;border-radius:6px;background:#fff;color:#2459a6;font:inherit;font-size:10px;font-weight:600;cursor:pointer;}
-.induk-row-action:hover{background:#eff6ff;}
-.induk-row-action.is-delete{border-color:#f1d7d7;color:#b42318;}
-.induk-row-action.is-delete:hover{background:#fff1f0;}
 .induk-table-wrap{overflow-x:auto;border-top:1px solid #e3eaf2;}
 .induk-table{width:100%;border-collapse:collapse;}
 .induk-table th{padding:13px 15px;background:#eff4fa;color:#536072;font-size:11px;text-align:left;white-space:nowrap;}
@@ -124,12 +120,25 @@
                 <td>{{ $dataMaster->organization->name }}</td>
                 <td>{{ ['public' => 'Publik', 'shared' => 'Bagi Pakai', 'excluded' => 'Dikecualikan'][$dataMaster->access_level] }}</td>
                 <td>
-                  {{ ! empty($dataMaster->required_metadata) ? 'wajib' : 'tidak perlu' }}
+                  <div>
+                    <span>{{ ! empty($dataMaster->required_metadata) ? 'wajib' : 'tidak perlu' }}</span>
+                    @if ($dataMaster->access_level === 'shared')
+                      <div class="induk-assigned-list" style="margin-top:8px;">
+                        @if ($dataMaster->assignedOrganizations->isEmpty())
+                          <span class="induk-assigned-tag">Semua OPD</span>
+                        @else
+                          @foreach ($dataMaster->assignedOrganizations->sortBy('name') as $organization)
+                            <span class="induk-assigned-tag">{{ strtoupper($organization->name) }}</span>
+                          @endforeach
+                        @endif
+                      </div>
+                    @endif
+                  </div>
                 </td>
                 <td class="induk-actions-cell">
                   <div class="induk-row-actions">
                     <button
-                      class="induk-row-action"
+                      class="admin-action-button admin-action-edit"
                       type="button"
                       data-edit-data-master
                       data-update-url="{{ route('admin.data-masters.update', $dataMaster) }}"
@@ -148,7 +157,7 @@
                     <form method="POST" action="{{ route('admin.data-masters.destroy', $dataMaster) }}" data-delete-data-master>
                       @csrf
                       @method('DELETE')
-                      <button class="induk-row-action is-delete" type="submit">Hapus</button>
+                      <button class="admin-action-button admin-action-delete" type="submit">Hapus</button>
                     </form>
                   </div>
                 </td>
@@ -264,6 +273,7 @@
       <div class="induk-fields">
         <fieldset class="induk-field" style="border:0;padding:0;margin:0">
           <legend>Metadata Tambahan</legend>
+          <p class="induk-note">Metadata Wajib dapat diatur untuk produsen data dan satuan.</p>
           <p class="induk-note">Deskripsi, cakupan wilayah, frekuensi, tahun data, dan sumber data wajib diisi OPD. Pilih apakah produsen data dan satuan juga wajib diisi.</p>
           <div class="induk-metadata-options" role="radiogroup" aria-label="Status metadata tambahan">
             <label class="induk-metadata-option">
