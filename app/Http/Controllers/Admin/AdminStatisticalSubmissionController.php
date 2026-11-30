@@ -5,7 +5,13 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\CollectionTask;
 use App\Models\StatisticalSubmission;
+use App\Actions\Blockchain\QueueSubmissionAnchor;
+use App\Jobs\LoadWarehouse;
+use App\Models\BlockchainAnchor;
+use App\Services\Blockchain\SubmissionChainSummary;
+use App\Services\Blockchain\VerifySubmissionAnchor;
 use App\Support\ActivityLogger;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +27,7 @@ class AdminStatisticalSubmissionController extends Controller
 {
     private const DEFAULT_REVISION_HOURS = 72;
 
-    public function showReview(Request $request, StatisticalSubmission $submission): View
+    public function showReview(Request $request, StatisticalSubmission $submission, SubmissionChainSummary $chainSummary): View
     {
         $submission->loadMissing([
             'collectionTask.collectionPeriod.dataMaster',
@@ -42,7 +48,18 @@ class AdminStatisticalSubmissionController extends Controller
             'isIndicatorTable' => $dataMaster->type === 'indicator_table',
             'visualizationSeries' => $this->buildVisualizationSeries($submission->table_data ?? []),
             'defaultRevisionHours' => self::DEFAULT_REVISION_HOURS,
+            'chain' => $chainSummary->for($submission),
         ]);
+    }
+
+    /** Hitung ulang hash data saat ini lalu bandingkan dengan yang tercatat di blockchain. */
+    public function verifyBlockchain(StatisticalSubmission $submission, VerifySubmissionAnchor $verifier): JsonResponse
+    {
+        abort_unless(config('blockchain.enabled') && $submission->isApproved(), 404);
+
+        $submission->loadMissing('collectionTask.collectionPeriod');
+
+        return response()->json(['data' => $verifier->handle($submission, null, true)]);
     }
 
     public function download(Request $request, StatisticalSubmission $submission): StreamedResponse
@@ -138,7 +155,7 @@ class AdminStatisticalSubmissionController extends Controller
         return response()->noContent();
     }
 
-    public function review(Request $request, StatisticalSubmission $submission): RedirectResponse
+    public function review(Request $request, StatisticalSubmission $submission, QueueSubmissionAnchor $anchorQueue): RedirectResponse
     {
         $decision = $request->validate([
             'decision' => ['required', Rule::in([StatisticalSubmission::STATUS_APPROVED, StatisticalSubmission::STATUS_REVISION])],
@@ -158,14 +175,13 @@ class AdminStatisticalSubmissionController extends Controller
             'review_note' => ['nullable', 'string', 'max:2000'],
             'revision_hours' => ['nullable', 'integer', 'between:1,720'],
             'metadata_confirmed' => [$requiresMetadataConfirmation ? 'accepted' : 'nullable'],
-            'publish_after_approval' => ['nullable', 'boolean'],
-            'publication_choice' => ['nullable', Rule::in(['public', 'private'])],
+            'publication_choice' => [
+                Rule::requiredIf($decision['decision'] === StatisticalSubmission::STATUS_APPROVED),
+                'nullable',
+                Rule::in(['public', 'private']),
+            ],
         ]);
-        $publishAfterApproval = match ($validated['publication_choice'] ?? null) {
-            'public' => true,
-            'private' => false,
-            default => $accessLevel === 'public' || (bool) ($validated['publish_after_approval'] ?? false),
-        };
+        $publishAfterApproval = ($validated['publication_choice'] ?? null) === 'public';
         $revisionNotes = collect($validated['revision_notes'] ?? [])
             ->map(fn (?string $note): ?string => $note === null ? null : trim($note))
             ->filter(fn (?string $note): bool => $note !== null && $note !== '')
@@ -189,7 +205,7 @@ class AdminStatisticalSubmissionController extends Controller
             ->map(fn (string $note, string $section): string => "{$section}: {$note}")
             ->implode("\n");
 
-        DB::transaction(function () use ($request, $submission, $decision, $validated, $revisionNotes, $reviewNote, $accessLevel, $publishAfterApproval): void {
+        DB::transaction(function () use ($request, $submission, $decision, $validated, $revisionNotes, $reviewNote, $accessLevel, $publishAfterApproval, $anchorQueue): void {
             $lockedSubmission = StatisticalSubmission::query()
                 ->lockForUpdate()
                 ->findOrFail($submission->id);
@@ -220,6 +236,8 @@ class AdminStatisticalSubmissionController extends Controller
                     'reviewed_at' => now(),
                     'published_at' => $publishAfterApproval ? now() : null,
                 ]);
+
+                $anchorQueue->handleApproval($lockedSubmission, $lockedSubmission->published_at !== null);
 
                 ActivityLogger::record(
                     $request->user(),
@@ -268,6 +286,8 @@ class AdminStatisticalSubmissionController extends Controller
             );
         });
 
+        LoadWarehouse::dispatch();
+
         $message = $decision['decision'] === StatisticalSubmission::STATUS_APPROVED
             ? ($publishAfterApproval
                 ? ($accessLevel === 'public'
@@ -279,14 +299,14 @@ class AdminStatisticalSubmissionController extends Controller
         return to_route('admin.data-statistics.index')->with('status', $message);
     }
 
-    public function publication(Request $request, StatisticalSubmission $submission): RedirectResponse
+    public function publication(Request $request, StatisticalSubmission $submission, QueueSubmissionAnchor $anchorQueue): RedirectResponse
     {
         $validated = $request->validate([
             'action' => ['required', Rule::in(['publish', 'unpublish'])],
         ]);
         $shouldPublish = $validated['action'] === 'publish';
 
-        DB::transaction(function () use ($request, $submission, $shouldPublish): void {
+        DB::transaction(function () use ($request, $submission, $shouldPublish, $anchorQueue): void {
             $lockedSubmission = StatisticalSubmission::query()
                 ->lockForUpdate()
                 ->findOrFail($submission->id);
@@ -301,6 +321,11 @@ class AdminStatisticalSubmissionController extends Controller
                 'published_at' => $shouldPublish ? ($lockedSubmission->published_at ?? now()) : null,
             ]);
 
+            $anchorQueue->handle(
+                $lockedSubmission,
+                $shouldPublish ? BlockchainAnchor::ACTION_PUBLISHED : BlockchainAnchor::ACTION_UNPUBLISHED,
+            );
+
             $task = CollectionTask::query()
                 ->with('collectionPeriod.dataMaster')
                 ->findOrFail($lockedSubmission->collection_task_id);
@@ -313,6 +338,8 @@ class AdminStatisticalSubmissionController extends Controller
                 $task->organization_id,
             );
         });
+
+        LoadWarehouse::dispatch();
 
         return to_route('admin.data-statistics.index')->with(
             'status',
@@ -356,13 +383,7 @@ class AdminStatisticalSubmissionController extends Controller
             $chartType = 'bar';
         }
 
-        $columns = $tableData['columns'] ?? [];
-        $rows = $tableData['rows'] ?? [];
-        if (! is_array($columns) || ! is_array($rows) || $columns === [] || $rows === []) {
-            if (! is_array($tableData['values'] ?? null)) {
-                return [];
-            }
-
+        if (is_array($tableData['values'] ?? null)) {
             $points = [];
             foreach ($tableData['values'] as $row) {
                 if (! is_array($row) || ($value = $this->chartNumber($row['value'] ?? null)) === null) {
@@ -381,6 +402,12 @@ class AdminStatisticalSubmissionController extends Controller
                 'chartType' => $chartType,
                 'points' => $points,
             ]]);
+        }
+
+        $columns = $tableData['columns'] ?? [];
+        $rows = $tableData['rows'] ?? [];
+        if (! is_array($columns) || ! is_array($rows) || $columns === [] || $rows === []) {
+            return [];
         }
 
         $selectedValueColumn = filter_var($visualization['value_column'] ?? null, FILTER_VALIDATE_INT);

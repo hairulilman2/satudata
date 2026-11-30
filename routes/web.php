@@ -121,6 +121,9 @@ Route::middleware(['auth', 'portal.access'])->group(function (): void {
         Route::get('/admin/data-statistik/{submission}/tinjau', [AdminStatisticalSubmissionController::class, 'showReview'])
             ->whereNumber('submission')
             ->name('admin.data-statistics.review.show');
+        Route::get('/admin/data-statistik/{submission}/verifikasi-blockchain', [AdminStatisticalSubmissionController::class, 'verifyBlockchain'])
+            ->whereNumber('submission')
+            ->name('admin.data-statistics.verify');
         Route::post('/admin/data-statistik/{submission}/tinjau', [AdminStatisticalSubmissionController::class, 'review'])
             ->whereNumber('submission')
             ->name('admin.data-statistics.review');
@@ -172,6 +175,9 @@ Route::middleware(['auth', 'portal.access'])->group(function (): void {
             Route::get('/operator/data-statistik/{task}', [OperatorStatisticalSubmissionDetailController::class, 'show'])
                 ->whereNumber('task')
                 ->name('operator.data-statistics.show');
+            Route::get('/operator/data-statistik/{task}/verifikasi-blockchain', [OperatorStatisticalSubmissionDetailController::class, 'verifyBlockchain'])
+                ->whereNumber('task')
+                ->name('operator.data-statistics.verify');
             Route::get('/operator/data-statistik/{task}/template', [OperatorStatisticalTemplateController::class, 'show'])
                 ->whereNumber('task')
                 ->name('operator.data-statistics.template');

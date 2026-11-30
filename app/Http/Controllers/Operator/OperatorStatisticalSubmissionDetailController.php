@@ -4,8 +4,11 @@ namespace App\Http\Controllers\Operator;
 
 use App\Models\CollectionTask;
 use App\Models\DataMaster;
+use App\Services\Blockchain\SubmissionChainSummary;
+use App\Services\Blockchain\VerifySubmissionAnchor;
 use App\Support\SultengRegions;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -21,7 +24,19 @@ class OperatorStatisticalSubmissionDetailController extends OperatorDataStatisti
         'source' => 'Sumber Data',
     ];
 
-    public function show(Request $request, int $task): View
+    /** Verifikasi keaslian data milik OPD ini terhadap catatan blockchain. */
+    public function verifyBlockchain(Request $request, int $task, VerifySubmissionAnchor $verifier): JsonResponse
+    {
+        $submission = $this->taskForOperator($request, $task)->submission;
+
+        abort_unless(config('blockchain.enabled') && $submission?->isApproved(), 404);
+
+        $submission->loadMissing('collectionTask.collectionPeriod');
+
+        return response()->json(['data' => $verifier->handle($submission, null, true)]);
+    }
+
+    public function show(Request $request, int $task, SubmissionChainSummary $chainSummary): View
     {
         $collectionTask = $this->taskForOperator($request, $task);
         $dataMaster = $collectionTask->collectionPeriod->dataMaster;
@@ -150,6 +165,7 @@ class OperatorStatisticalSubmissionDetailController extends OperatorDataStatisti
                 'data_year' => $currentYear,
                 'producer' => $collectionTask->organization->name,
             ],
+            'chain' => $submission === null ? null : $chainSummary->for($submission),
             'isOpen' => $isOpen,
             'canWithdrawSubmission' => $canWithdrawSubmission,
             'needsRevision' => $needsRevision,

@@ -47,6 +47,19 @@
 .admin-review-button.is-revision:hover{background:#ffe2e2;}
 .admin-review-button.is-secondary{border:1px solid #dfe7ef;background:#fff;color:#526075;}
 .admin-review-button:disabled{opacity:.55;cursor:not-allowed;}
+.admin-review-confirmation{width:min(420px,calc(100% - 32px));padding:0;overflow:hidden;border:0;border-radius:15px;background:#fff;color:#344256;box-shadow:0 18px 50px rgba(15,23,42,.22);}
+.admin-review-confirmation::backdrop{background:rgba(31,41,55,.2);}
+.admin-review-confirmation-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#3f66e8;color:#fff;}
+.admin-review-confirmation-header h2{margin:0;font-size:12px;font-weight:700;text-transform:lowercase;}
+.admin-review-confirmation-close{display:grid;width:24px;height:24px;place-items:center;border:0;border-radius:50%;background:transparent;color:#fff;font-size:19px;line-height:1;cursor:pointer;}
+.admin-review-confirmation-close:hover{background:rgba(255,255,255,.16);}
+.admin-review-confirmation-stage[hidden]{display:none;}
+.admin-review-confirmation-content{display:grid;gap:8px;padding:16px 18px 12px;font-size:12px;line-height:1.55;}
+.admin-review-confirmation-content p{margin:0;}
+.admin-review-confirmation-actions{display:flex;justify-content:center;gap:9px;padding:7px 16px 16px;}
+.admin-review-confirmation-button{min-width:94px;min-height:34px;padding:0 14px;border:0;border-radius:7px;background:#155eef;color:#fff;font:inherit;font-size:11px;font-weight:600;cursor:pointer;}
+.admin-review-confirmation-button.is-secondary{background:#fff0f0;color:#c24141;}
+.admin-review-confirmation-button:hover{filter:brightness(.96);}
 .admin-review-notice{margin:0;padding:11px 13px;border-radius:7px;background:#fff4d6;color:#805b00;font-size:12px;line-height:1.5;}
 .admin-review-status{display:inline-block;padding:5px 10px;border-radius:999px;background:#fff4d6;color:#966800;font-size:10px;font-weight:700;}
 .admin-review-chart-types{display:flex;flex-wrap:wrap;gap:7px;}
@@ -84,12 +97,14 @@
   @include('admin.partials.navigation', ['activePage' => $activePage])
   <div class="admin-main">
     @include('admin.partials.topbar', ['title' => $title])
-    <main class="admin-review" data-review-initial-step="{{ $errors->has('review_note') || $errors->has('revision_hours') ? 3 : ($errors->has('revision_notes.metadata') || $errors->has('metadata_confirmed') ? 1 : ($errors->has('revision_notes.visualization') ? 2 : 0)) }}">
+    <main class="admin-review" data-review-initial-step="{{ $errors->has('review_note') || $errors->has('revision_hours') || $errors->has('publication_choice') ? 3 : ($errors->has('revision_notes.metadata') || $errors->has('metadata_confirmed') ? 1 : ($errors->has('revision_notes.visualization') ? 2 : 0)) }}">
       <a class="admin-review-back" href="{{ route('admin.data-statistics.index') }}"><span aria-hidden="true">←</span> Data Statistik</a>
       <div class="admin-review-heading">
         <h1>{{ $dataMaster->name }}</h1>
         <p>{{ $task->organization->name }} · {{ $task->collectionPeriod->name }} · Kode {{ $dataMaster->code ?: '—' }} · Dikirim {{ $submission->submitted_at?->translatedFormat('d M Y, H:i') ?? '—' }}</p>
       </div>
+
+      @include('shared.blockchain-status', ['chain' => $chain ?? null, 'verifyUrl' => route('admin.data-statistics.verify', $submission)])
 
       <nav class="admin-review-steps" role="tablist" aria-label="Tahapan tinjauan data">
         <button class="admin-review-step" id="admin-review-tab-0" type="button" role="tab" aria-controls="admin-review-panel-0" aria-selected="true" data-review-step="0">1. File / angka data</button>
@@ -301,14 +316,6 @@
             <h2 class="admin-review-decision-heading">Keputusan</h2>
             <div class="admin-review-decision-content">
               <p>Hak akses dari Data Induk: {{ ['public' => 'Publik', 'shared' => 'Bagi Pakai', 'excluded' => 'Dikecualikan'][$dataMaster->access_level] ?? $dataMaster->access_level }}.</p>
-              <p><strong>Publik:</strong>
-                @if ($dataMaster->access_level === 'public')
-                  data diterbitkan di halaman publik dan tersedia melalui REST API.
-                @else
-                  data diterbitkan mengikuti hak akses {{ ['shared' => 'Bagi Pakai', 'excluded' => 'Dikecualikan'][$dataMaster->access_level] ?? $dataMaster->access_level }} pada Data Induk.
-                @endif
-              </p>
-              <p><strong>Privat:</strong> data disetujui tanpa diterbitkan.</p>
             </div>
           </div>
           @if ($submission->review_note)
@@ -326,10 +333,10 @@
               @error('revision_hours') <span class="admin-review-error" role="alert">{{ $message }}</span> @enderror
             </div>
             @error('revision_notes.data') <span class="admin-review-error" role="alert">{{ $message }}</span> @enderror
+            @error('publication_choice') <span class="admin-review-error" role="alert">{{ $message }}</span> @enderror
             <div class="admin-review-actions">
               <button class="admin-review-button is-revision" type="submit" name="decision" value="revision">Kembalikan ke OPD</button>
-              <button class="admin-review-button" type="submit" name="decision" value="approved" data-publication-choice="public">Publik</button>
-              <button class="admin-review-button" type="submit" name="decision" value="approved" data-publication-choice="private">Privat</button>
+              <button class="admin-review-button" type="submit" name="decision" value="approved">lanjut</button>
             </div>
           @endif
         </section>
@@ -337,6 +344,31 @@
     </main>
   </div>
 </div>
+<dialog class="admin-review-confirmation" data-review-confirmation aria-labelledby="admin-review-confirmation-title" aria-describedby="admin-review-confirmation-message">
+  <div class="admin-review-confirmation-header">
+    <h2 id="admin-review-confirmation-title">Persetujuan Data Statistik</h2>
+    <button class="admin-review-confirmation-close" type="button" aria-label="Tutup" data-review-confirmation-close>&times;</button>
+  </div>
+  <div class="admin-review-confirmation-stage" data-review-confirmation-step="check">
+    <div class="admin-review-confirmation-content">
+      <p id="admin-review-confirmation-message">Apakah Anda yakin seluruh data yang dikirimkan telah sesuai? Jika masih terdapat kesalahan, silakan klik <strong>Batal</strong> untuk memeriksa data. Jika sudah sesuai, klik <strong>Lanjut</strong> untuk menyimpan data.</p>
+    </div>
+    <div class="admin-review-confirmation-actions">
+      <button class="admin-review-confirmation-button is-secondary" type="button" data-review-confirmation-close>Kembali</button>
+      <button class="admin-review-confirmation-button" type="button" data-review-confirmation-submit data-review-confirmation-next>lanjut</button>
+    </div>
+  </div>
+  <div class="admin-review-confirmation-stage" data-review-confirmation-step="publication" hidden>
+    <div class="admin-review-confirmation-content" id="admin-review-publication-message">
+      <p><strong>Publik</strong><br>Data statistik akan dipublikasikan dan dapat diakses serta diolah oleh masyarakat umum (PUBLIC).</p>
+      <p><strong>Privat (untuk OPD)</strong><br>Data statistik hanya dapat diakses dan dilihat oleh OPD yang memiliki hak akses, sehingga tidak dapat diolah oleh masyarakat umum.</p>
+    </div>
+    <div class="admin-review-confirmation-actions">
+      <button class="admin-review-confirmation-button" type="button" data-review-publication-choice="public" aria-label="Setujui dan publikasikan secara publik">Publik</button>
+      <button class="admin-review-confirmation-button" type="button" data-review-publication-choice="private" aria-label="Setujui secara privat untuk OPD">Privat</button>
+    </div>
+  </div>
+</dialog>
 @endsection
 
 @section('scripts')
@@ -345,6 +377,12 @@ const reviewPage = document.querySelector('.admin-review');
 const reviewTabs = [...document.querySelectorAll('[data-review-step]')];
 const reviewPanels = [...document.querySelectorAll('[data-review-panel]')];
 const reviewForm = document.querySelector('[data-admin-review-form]');
+const reviewConfirmation = document.querySelector('[data-review-confirmation]');
+const reviewConfirmationSubmit = document.querySelector('[data-review-confirmation-submit]');
+const reviewConfirmationSteps = [...document.querySelectorAll('[data-review-confirmation-step]')];
+const reviewConfirmationNext = document.querySelector('[data-review-confirmation-next]');
+const reviewPublicationButtons = [...document.querySelectorAll('[data-review-publication-choice]')];
+const reviewPublicationChoice = reviewForm?.querySelector('[name="publication_choice"]');
 const reviewCharts = [...document.querySelectorAll('[data-admin-chart]')];
 const reviewChartButtons = [...document.querySelectorAll('[data-admin-chart-type]')];
 const chartColors = ['#3f66e8', '#17a673', '#e58a18', '#9254de', '#08a6b2', '#d9485f', '#64748b', '#c43ca5'];
@@ -576,11 +614,59 @@ document.querySelectorAll('[data-review-previous]').forEach((button) => {
 
 showReviewStep(Number(reviewPage.dataset.reviewInitialStep || 0));
 
+let reviewApprovalConfirmed = false;
+let reviewApprovalButton = null;
+
+function showReviewConfirmationStep(step) {
+  reviewConfirmationSteps.forEach((panel) => {
+    panel.hidden = panel.dataset.reviewConfirmationStep !== step;
+  });
+  reviewConfirmation?.setAttribute(
+    'aria-describedby',
+    step === 'check' ? 'admin-review-confirmation-message' : 'admin-review-publication-message',
+  );
+}
+
 reviewForm?.addEventListener('submit', (event) => {
-  const choice = event.submitter?.dataset.publicationChoice;
-  if (choice) {
-    reviewForm.querySelector('[name="publication_choice"]').value = choice;
+  if (reviewApprovalConfirmed) {
+    reviewApprovalConfirmed = false;
+    return;
   }
+
+  if (event.submitter?.name !== 'decision' || event.submitter.value !== 'approved') return;
+
+  event.preventDefault();
+  reviewApprovalButton = event.submitter;
+  reviewPublicationChoice.value = '';
+  showReviewConfirmationStep('check');
+  reviewConfirmation?.showModal();
+  reviewConfirmationSubmit?.focus();
+});
+
+document.querySelectorAll('[data-review-confirmation-close]').forEach((button) => {
+  button.addEventListener('click', () => reviewConfirmation?.close());
+});
+
+reviewConfirmation?.addEventListener('close', () => reviewApprovalButton?.focus());
+
+reviewConfirmationNext?.addEventListener('click', () => {
+  showReviewConfirmationStep('publication');
+  reviewPublicationButtons[0]?.focus();
+});
+
+reviewPublicationButtons.forEach((button) => {
+  button.addEventListener('click', () => {
+    if (!reviewApprovalButton || !reviewForm || !reviewPublicationChoice) return;
+    if (!reviewForm.reportValidity()) {
+      reviewConfirmation?.close();
+      return;
+    }
+
+    reviewPublicationChoice.value = button.dataset.reviewPublicationChoice;
+    reviewApprovalConfirmed = true;
+    reviewConfirmation?.close();
+    reviewForm.requestSubmit(reviewApprovalButton);
+  });
 });
 
 @if ($isIndicatorTable && !empty($submission->table_data) && $visualizationSeries !== [])

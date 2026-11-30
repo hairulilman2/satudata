@@ -3,8 +3,11 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class StatisticalSubmission extends Model
 {
@@ -69,6 +72,36 @@ class StatisticalSubmission extends Model
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    public function anchors(): HasMany
+    {
+        return $this->hasMany(BlockchainAnchor::class);
+    }
+
+    public function publishedAnchor(): HasOne
+    {
+        return $this->hasOne(BlockchainAnchor::class)->ofMany(
+            ['id' => 'max'],
+            fn (Builder $query) => $query->where('action', BlockchainAnchor::ACTION_PUBLISHED),
+        );
+    }
+
+    /** Catatan blockchain terbaru atas isi data: persetujuan (semua data) atau publikasi (data publik). */
+    public function contentAnchor(): HasOne
+    {
+        return $this->hasOne(BlockchainAnchor::class)->ofMany(
+            ['id' => 'max'],
+            fn (Builder $query) => $query->whereIn('action', [BlockchainAnchor::ACTION_APPROVED, BlockchainAnchor::ACTION_PUBLISHED]),
+        );
+    }
+
+    public function fileAnchor(): HasOne
+    {
+        return $this->hasOne(BlockchainAnchor::class)->ofMany(
+            ['id' => 'max'],
+            fn (Builder $query) => $query->where('action', BlockchainAnchor::ACTION_FILE_PUBLISHED),
+        );
     }
 
     public function isPendingReview(): bool

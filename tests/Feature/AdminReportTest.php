@@ -18,11 +18,12 @@ it('shows the report center and its four export options to administrators', func
         ->assertOk()
         ->assertSee('Pusat Laporan')
         ->assertSee('Laporan Pengguna')
-        ->assertSee('Laporan OPD')
         ->assertSee('Laporan Sumber Data')
-        ->assertSee('Izin Rekomendasi')
+        ->assertSee('Laporan Tren Indikator')
+        ->assertSee('Laporan Kinerja OPD')
+        ->assertSee('name="tahun"', false)
         ->assertSee(route('admin.reports.export', ['pengguna', 'pdf']))
-        ->assertSee(route('admin.reports.export', ['opd', 'csv']))
+        ->assertSee(route('admin.reports.export', ['kinerja-opd', 'csv']))
         ->assertSee('aria-current="page"', false);
 });
 
@@ -77,9 +78,9 @@ it('provides a CSV export for every report card', function (): void {
             ->toStartWith("\xEF\xBB\xBF")
             ->toContain(match ($report) {
                 'pengguna' => 'Nama Pengguna',
-                'opd' => 'Nama Perangkat Daerah',
                 'sumber-data' => 'Nama Data',
-                'rekomendasi' => 'Nama Data',
+                'tren-indikator' => 'Perubahan (%)',
+                'kinerja-opd' => 'Skor Kinerja',
             });
     }
 });
@@ -108,6 +109,6 @@ it('provides a printable PDF report for every report card and restricts exports 
     }
 
     $this->actingAs($operator)
-        ->get(route('admin.reports.export', ['opd', 'csv']))
+        ->get(route('admin.reports.export', ['kinerja-opd', 'csv']))
         ->assertForbidden();
 });

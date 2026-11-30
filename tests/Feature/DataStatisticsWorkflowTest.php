@@ -448,6 +448,7 @@ it('uses the table columns of an indicator created directly by the administrator
         ->assertSee('2. Pemetaan wilayah')
         ->assertSee('Upload Excel')
         ->assertSee('name="table_file"', false)
+        ->assertSee('data-recommendation-import-success', false)
         ->assertSee('data-recommendation-row-template', false)
         ->assertSee('data-remove-recommendation-row', false);
 

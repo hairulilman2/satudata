@@ -3,16 +3,20 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\DataMaster;
-use App\Models\Organization;
-use App\Models\RecommendationRequest;
 use App\Models\User;
+use App\Services\Warehouse\IndicatorTrendReport;
+use App\Services\Warehouse\OpdPerformanceReport;
+use App\Services\Warehouse\RegionCompletenessReport;
+use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminReportController extends Controller
 {
+    /** Laporan yang dihitung dari tabel data warehouse (dw_*) dan memakai pilihan tahun. */
+    public const WAREHOUSE_REPORTS = ['kinerja-opd', 'sumber-data', 'tren-indikator'];
+
     public const REPORTS = [
         'pengguna' => [
             'title' => 'Laporan Pengguna',
@@ -20,39 +24,73 @@ class AdminReportController extends Controller
             'theme' => 'red',
             'icon' => 'users',
         ],
-        'opd' => [
-            'title' => 'Laporan OPD',
-            'description' => 'Master data perangkat daerah',
+        'kinerja-opd' => [
+            'title' => 'Laporan Kinerja OPD',
+            'description' => 'Ketepatan dan kelengkapan data per OPD',
             'theme' => 'blue',
-            'icon' => 'building',
+            'icon' => 'trend',
         ],
         'sumber-data' => [
             'title' => 'Laporan Sumber Data',
-            'description' => 'Katalog rujukan data statistik',
+            'description' => 'Kelengkapan data tiap indikator per kabupaten/kota',
             'theme' => 'yellow',
             'icon' => 'chart',
         ],
-        'rekomendasi' => [
-            'title' => 'Izin Rekomendasi',
-            'description' => 'Rekapitulasi izin statistik',
+        'tren-indikator' => [
+            'title' => 'Laporan Tren Indikator',
+            'description' => 'Perubahan nilai indikator tiap kabupaten/kota dari tahun ke tahun',
             'theme' => 'green',
-            'icon' => 'document',
+            'icon' => 'map',
         ],
     ];
 
-    public function export(string $report, string $format): View|StreamedResponse
+    public function export(Request $request, string $report, string $format, OpdPerformanceReport $performance, RegionCompletenessReport $completeness, IndicatorTrendReport $trend): View|StreamedResponse
     {
         abort_unless(array_key_exists($report, self::REPORTS), 404);
         abort_unless(in_array($format, ['pdf', 'csv'], true), 404);
 
-        [$headers, $rows] = $this->reportRows($report);
         $title = self::REPORTS[$report]['title'];
+        $printTitle = $title;
+        $note = null;
+
+        if (in_array($report, self::WAREHOUSE_REPORTS, true)) {
+            $loadedAt = $performance->lastLoadedAt();
+            $loadedNote = $loadedAt === null
+                ? 'Data warehouse belum dimuat. Jalankan: php artisan dw:load'
+                : 'Sumber: data warehouse, terakhir dimuat '.$loadedAt->setTimezone(config('app.timezone'))->format('d/m/Y H:i').'.';
+
+            [$source, $caveat, $headers] = match ($report) {
+                'kinerja-opd' => [
+                    $performance,
+                    'Skor = 50% ketepatan waktu + 30% kelengkapan + 20% skor revisi.',
+                    OpdPerformanceReport::HEADERS,
+                ],
+                'sumber-data' => [
+                    $completeness,
+                    'Kelengkapan dihitung dari 13 kabupaten/kota yang punya nilai pada tahun data tersebut.',
+                    RegionCompletenessReport::HEADERS,
+                ],
+                'tren-indikator' => [
+                    $trend,
+                    'Nilai dibandingkan dengan tahun terdekat sebelumnya yang punya data; peringkat hanya antarkabupaten/kota.',
+                    IndicatorTrendReport::HEADERS,
+                ],
+            };
+
+            $year = $this->requestedYear($request, $source->years()[0]);
+            $rows = $source->forYear($year)['csv_rows'];
+            $printTitle = "{$title} Tahun {$year}";
+            $note = "{$loadedNote} {$caveat}";
+        } else {
+            [$headers, $rows] = $this->reportRows($report);
+        }
 
         if ($format === 'pdf') {
             return view('admin.reports.print', [
-                'title' => $title,
+                'title' => $printTitle,
                 'headers' => $headers,
                 'rows' => $rows,
+                'note' => $note,
             ]);
         }
 
@@ -73,6 +111,13 @@ class AdminReportController extends Controller
         }, Str::slug($title).'-'.now()->format('Ymd').'.csv', [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
+    }
+
+    private function requestedYear(Request $request, int $default): int
+    {
+        $year = (int) $request->query('tahun', $default);
+
+        return $year >= 2000 && $year <= 2100 ? $year : $default;
     }
 
     /**
@@ -96,58 +141,7 @@ class AdminReportController extends Controller
                     ])
                     ->all(),
             ],
-            'opd' => [
-                ['Kode', 'Nama Perangkat Daerah', 'Alias', 'Jenis', 'Email', 'Telepon'],
-                Organization::query()
-                    ->orderBy('name')
-                    ->get(['code', 'name', 'alias', 'organization_type', 'organization_email', 'phone'])
-                    ->map(fn (Organization $organization): array => [
-                        $organization->code ?? '-',
-                        $organization->name ?? '-',
-                        $organization->alias ?? '-',
-                        $organization->organization_type ?? '-',
-                        $organization->organization_email ?? '-',
-                        $organization->phone ?? '-',
-                    ])
-                    ->all(),
-            ],
-            'sumber-data' => [
-                ['Kode', 'Nama Data', 'Kategori', 'OPD Penanggung Jawab', 'Tingkat Akses'],
-                DataMaster::query()
-                    ->with(['category:id,name', 'organization:id,name'])
-                    ->orderBy('name')
-                    ->get(['code', 'name', 'category_id', 'organization_id', 'access_level'])
-                    ->map(fn (DataMaster $dataMaster): array => [
-                        $dataMaster->code ?? '-',
-                        $dataMaster->name,
-                        $dataMaster->category?->name ?? '-',
-                        $dataMaster->organization?->name ?? '-',
-                        $dataMaster->access_level,
-                    ])
-                    ->all(),
-            ],
-            'rekomendasi' => [
-                ['Nama Data', 'Perangkat Daerah', 'Pemohon', 'Jadwal', 'Status', 'Tanggal Pengajuan'],
-                RecommendationRequest::query()
-                    ->with(['organization:id,name', 'requester:id,name'])
-                    ->orderByDesc('created_at')
-                    ->get()
-                    ->map(fn (RecommendationRequest $request): array => [
-                        $request->table_name,
-                        $request->organization?->name ?? '-',
-                        $request->requester?->name ?? '-',
-                        $request->requested_schedule,
-                        match ($request->status) {
-                            'pending' => 'Menunggu',
-                            'approved' => 'Disetujui',
-                            'rejected' => 'Ditolak',
-                            'revision' => 'Perlu revisi',
-                            default => $request->status,
-                        },
-                        $request->created_at?->format('d/m/Y H:i') ?? '-',
-                    ])
-                    ->all(),
-            ],
+            default => [[], []],
         };
     }
 

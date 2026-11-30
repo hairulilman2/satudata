@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\StatisticalSubmission;
 use App\Models\User;
-use App\Support\SultengRegions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
@@ -31,6 +30,8 @@ class DatasetCatalog
                     ->where('organization_id', $organizationId)
                     ->when(! $includePublishedRestrictedAccess, fn (Builder $query) => $query->where('access_level', 'public'))))
             ->with([
+                'publishedAnchor',
+                'fileAnchor',
                 'collectionTask.collectionPeriod.dataMaster.category',
                 'collectionTask.collectionPeriod.dataMaster.organization',
                 'collectionTask.collectionPeriod.dataMaster.organization.users' => fn (HasMany $query) => $query
@@ -47,6 +48,49 @@ class DatasetCatalog
                 ->collectionTask->collectionPeriod->data_master_id)
             ->map(fn (Collection $indicatorSubmissions): array => $this->mapIndicator($indicatorSubmissions))
             ->values();
+    }
+
+    /**
+     * Ringkasan pencatatan blockchain untuk data yang tampil di landing page.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function blockchainSummary(StatisticalSubmission $submission): ?array
+    {
+        if (! config('blockchain.enabled')) {
+            return null;
+        }
+
+        $anchor = $submission->publishedAnchor;
+        $fileAnchor = $submission->fileAnchor;
+        $explorerUrl = config('blockchain.explorer_tx_url');
+        $explorerLink = fn (?string $hash): ?string => $explorerUrl !== null && $hash !== null
+            ? str_replace('{hash}', $hash, $explorerUrl)
+            : null;
+
+        return [
+            'submission_id' => $submission->id,
+            'status' => $anchor?->status ?? 'none',
+            'network' => config('blockchain.network'),
+            'data_hash' => $anchor?->data_hash,
+            'tx_hash' => $anchor?->tx_hash,
+            'block_number' => $anchor?->block_number,
+            'anchored_at' => $anchor?->anchored_at?->toIso8601String(),
+            'explorer_url' => $explorerLink($anchor?->tx_hash),
+            'file' => $fileAnchor === null ? null : [
+                'status' => $fileAnchor->status,
+                'filename' => 'dataset-'.$submission->collectionTask->collectionPeriod->data_master_id.'.csv',
+                'sha256' => $fileAnchor->data_hash,
+                'tx_hash' => $fileAnchor->tx_hash,
+                'block_number' => $fileAnchor->block_number,
+                'explorer_url' => $explorerLink($fileAnchor->tx_hash),
+                'archive' => [
+                    'status' => $fileAnchor->archive_status,
+                    'parts' => $fileAnchor->archive_parts,
+                    'bytes' => $fileAnchor->archive_bytes,
+                ],
+            ],
+        ];
     }
 
     private function mapIndicator(Collection $submissions): array
@@ -113,8 +157,10 @@ class DatasetCatalog
             ])
             ->values()
             ->all();
-        $defaultRegion = SultengRegions::canonicalize((string) ($dataMaster->default_region ?? ''));
-        $mapRegions = collect($regions)->pluck('name')->all();
+        $mapRegions = $dataMaster->default_region !== null
+            && $dataMaster->default_region !== 'Sulawesi Tengah'
+            ? [$dataMaster->default_region]
+            : collect($regions)->pluck('name')->all();
         if (isset($tableData['rows'])) {
             $regionColumnIndex = collect($sourceColumns)->search(
                 fn (string $column): bool => in_array(mb_strtolower(trim($column)), ['wilayah', 'daerah'], true),
@@ -130,9 +176,6 @@ class DatasetCatalog
             if ($tableMapRegions !== []) {
                 $mapRegions = $tableMapRegions;
             }
-        }
-        if ($defaultRegion !== null && $defaultRegion !== 'Sulawesi Tengah') {
-            $mapRegions = [$defaultRegion];
         }
         $tableColumns = $sourceColumns;
         $tableRows = $sourceRows;
@@ -193,6 +236,7 @@ class DatasetCatalog
                 ][$dataMaster->column_format] ?? null,
             'source' => $latestSubmission->metadata['source'] ?? $dataMaster->organization->name,
             'published_at' => $latestSubmission->published_at->toIso8601String(),
+            'blockchain' => $this->blockchainSummary($latestSubmission),
             'created_at' => $dataMaster->created_at,
             'updated_at' => $latestSubmission->published_at,
             'author' => $latestSubmission->metadata['producer'] ?? $dataMaster->organization->name,

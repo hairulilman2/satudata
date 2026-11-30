@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\DataMaster;
+use App\Models\StatisticalSubmission;
+use App\Services\Blockchain\VerifySubmissionAnchor;
 use App\Services\DatasetCatalog;
+use App\Services\DatasetCsv;
 use Illuminate\Http\JsonResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -25,41 +28,30 @@ class PublicDatasetController extends Controller
         return response()->json(['data' => $this->addLinks($indicator)]);
     }
 
-    public function download(DataMaster $dataMaster, DatasetCatalog $catalog): StreamedResponse
+    public function verify(DataMaster $dataMaster, DatasetCatalog $catalog, VerifySubmissionAnchor $verifier, DatasetCsv $csv): JsonResponse
+    {
+        abort_unless(config('blockchain.enabled'), 404);
+
+        $indicator = $catalog->indicators(null, $dataMaster->id)->first();
+        abort_if($indicator === null || $indicator['blockchain'] === null, 404);
+
+        $submission = StatisticalSubmission::query()
+            ->with('collectionTask.collectionPeriod')
+            ->findOrFail($indicator['blockchain']['submission_id']);
+
+        return response()->json(['data' => $verifier->handle($submission, $csv->hash($indicator))]);
+    }
+
+    public function download(DataMaster $dataMaster, DatasetCatalog $catalog, DatasetCsv $csv): StreamedResponse
     {
         $indicator = $catalog->indicators(null, $dataMaster->id)->first();
         abort_if($indicator === null, 404);
 
-        return response()->streamDownload(function () use ($indicator): void {
-            $output = fopen('php://output', 'wb');
-            if ($output === false) {
-                abort(500, 'Berkas CSV gagal dibuat.');
-            }
+        $content = $csv->render($indicator);
 
-            fwrite($output, "\xEF\xBB\xBF");
-            fputcsv($output, array_map(
-                fn (string $column): ?string => $this->csvText($column),
-                $indicator['table_columns'],
-            ), ';');
-
-            foreach ($indicator['table_rows'] as $row) {
-                fputcsv($output, array_map(
-                    fn (mixed $value): ?string => $this->csvText(
-                        is_scalar($value) ? (string) $value : '—',
-                    ),
-                    $row,
-                ), ';');
-            }
-
-            fclose($output);
+        return response()->streamDownload(function () use ($content): void {
+            echo $content;
         }, 'dataset-'.$dataMaster->id.'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
-    }
-
-    private function csvText(?string $value): ?string
-    {
-        return $value !== null && preg_match('/^[\s]*[=+\-@]/u', $value)
-            ? "'".$value
-            : $value;
     }
 
     private function addLinks(array $indicator): array

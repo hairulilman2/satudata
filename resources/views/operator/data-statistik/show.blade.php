@@ -51,6 +51,7 @@
 .entry-required{color:#c2410c;}
 .entry-note{margin:0;color:#718096;font-size:11px;line-height:1.5;}
 .entry-error{color:#b42318;font-size:11px;}
+.entry-success{margin:0;color:#067647;font-size:11px;}
 .entry-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;}
 .entry-button{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 15px;border:0;border-radius:7px;background:#1268ee;color:#fff;font:inherit;font-size:12px;font-weight:600;text-decoration:none;cursor:pointer;}
 .entry-button:hover{background:#0758d7;}
@@ -308,6 +309,7 @@ body.dark .entry-chart-svg .chart-value{fill:#e4eaf5;}
                 <p>Usulan metadata: {{ $task->submission->metadata['proposal'] }}</p>
               @endif
             @endif
+            @include('shared.blockchain-status', ['chain' => $chain ?? null, 'verifyUrl' => route('operator.data-statistics.verify', $task)])
           </section>
         @elseif (! $isOpen && ! $needsRevision)
           @if ($task->hasPassedDeadline())
@@ -355,6 +357,7 @@ body.dark .entry-chart-svg .chart-value{fill:#e4eaf5;}
                           @error('table_file') <span class="entry-error" role="alert">{{ $message }}</span> @enderror
                         </div>
                         <p class="entry-error" role="alert" data-recommendation-import-error hidden></p>
+                        <p class="entry-success" role="status" data-recommendation-import-success hidden></p>
                       </div>
                     @endif
                     @endif
@@ -1380,6 +1383,7 @@ document.querySelectorAll('[data-confirm-withdraw]').forEach((form) => {
 
   recommendationUpload?.addEventListener('recommendation-table-import', (event) => {
     recommendationImportError.hidden = true;
+    const recommendationImportSuccess = document.querySelector('[data-recommendation-import-success]');
     const imported = event.detail.rows;
     if (!recommendationUsesSultengRegions) recommendationRows.replaceChildren();
     imported.forEach((values, rowIndex) => {
@@ -1402,6 +1406,10 @@ document.querySelectorAll('[data-confirm-withdraw]').forEach((form) => {
     reindexRecommendationRows();
     updateRecommendationMapping();
     updateRecommendationChart();
+    if (recommendationImportSuccess) {
+      recommendationImportSuccess.textContent = `${imported.length} baris data berhasil dimuat ke tabel.`;
+      recommendationImportSuccess.hidden = false;
+    }
     showRecommendationStep(0);
   });
 

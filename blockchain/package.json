@@ -1,0 +1,27 @@
+{
+  "name": "satudata-blockchain",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Service pencatatan hash Satu Data Sulteng ke smart contract DatasetRegistry",
+  "scripts": {
+    "node": "hardhat node",
+    "compile": "hardhat compile",
+    "deploy:local": "hardhat run scripts/deploy.js --network localhost",
+    "start": "node server.js",
+    "besu:init": "node scripts/besu-init.js",
+    "deploy:besu": "node scripts/deploy-evm.js",
+    "deploy:sepolia": "node scripts/deploy-evm.js",
+    "wallet:new": "node scripts/new-wallet.js",
+    "etherscan:input": "node scripts/etherscan-input.js",
+    "setup:sepolia": "node scripts/setup.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "ethers": "^6.13.0",
+    "express": "^4.19.2",
+    "solc": "0.8.24"
+  },
+  "devDependencies": {
+    "hardhat": "^2.22.0"
+  }
+}

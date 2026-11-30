@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\Warehouse\IndicatorTrendReport;
+use App\Services\Warehouse\OpdPerformanceReport;
+use App\Services\Warehouse\RegionCompletenessReport;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -17,7 +20,7 @@ class AdminPageController extends Controller
         'log-aktivitas' => 'Log Aktivitas',
     ];
 
-    public function __invoke(string $page): View|RedirectResponse
+    public function __invoke(string $page, OpdPerformanceReport $performance, RegionCompletenessReport $completeness, IndicatorTrendReport $trend): View|RedirectResponse
     {
         abort_unless(array_key_exists($page, self::PAGES), 404);
 
@@ -45,6 +48,11 @@ class AdminPageController extends Controller
                 'title' => self::PAGES[$page],
                 'activePage' => $page,
                 'reports' => AdminReportController::REPORTS,
+                'reportYears' => [
+                    'kinerja-opd' => $performance->years(),
+                    'sumber-data' => $completeness->years(),
+                    'tren-indikator' => $trend->years(),
+                ],
             ]);
         }
 

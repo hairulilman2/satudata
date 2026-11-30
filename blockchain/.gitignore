@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+!.env.sepolia.example
+node_modules
+artifacts
+cache
+etherscan-standard-input.json

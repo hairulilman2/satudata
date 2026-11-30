@@ -255,7 +255,7 @@ body{min-height:100vh;margin:0;background:var(--admin-bg);color:var(--admin-ink)
 
 @section('scripts')
 @vite('resources/js/app.js')
-<script>
+<script nonce="{{ $cspNonce }}">
 document.querySelector('.admin-nav')?.addEventListener('click', (event) => {
   const selectedItem = event.target.closest('button.admin-nav-item');
   if (!selectedItem) return;

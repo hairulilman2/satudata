@@ -35,6 +35,9 @@ body{margin:0;background:#f3f4f6;color:#172235;font-family:Arial,sans-serif;}
     <p>SATU DATA PROVINSI SULAWESI TENGAH</p>
   </header>
   <p class="print-report-meta">Dicetak pada {{ now()->format('d/m/Y H:i') }} · {{ count($rows) }} data</p>
+  @if (! empty($note))
+    <p class="print-report-meta">{{ $note }}</p>
+  @endif
   <table class="print-report-table">
     <thead>
       <tr>@foreach ($headers as $header)<th>{{ $header }}</th>@endforeach</tr>

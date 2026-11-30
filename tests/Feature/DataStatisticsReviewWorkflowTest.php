@@ -160,12 +160,21 @@ it('does not automatically publish shared or excluded data after approval', func
 
         $this->actingAs($context['admin'])
             ->get(route('admin.data-statistics.review.show', $submission))
-            ->assertSee('data-publication-choice="public"', false)
-            ->assertSee('data-publication-choice="private"', false);
+            ->assertSee('lanjut')
+            ->assertSee('data-review-confirmation', false)
+            ->assertSee('Apakah Anda yakin seluruh data yang dikirimkan telah sesuai?')
+            ->assertSee('Batal')
+            ->assertSee('data-review-confirmation-submit', false)
+            ->assertSee('data-review-publication-choice="public"', false)
+            ->assertSee('data-review-publication-choice="private"', false)
+            ->assertSee('Privat (untuk OPD)')
+            ->assertDontSee('data-publication-choice')
+            ->assertDontSee('<strong>Privat:</strong>', false);
 
         $this->actingAs($context['admin'])
             ->post(route('admin.data-statistics.review', $submission), [
                 'decision' => 'approved',
+                'publication_choice' => 'private',
             ])
             ->assertRedirect(route('admin.data-statistics.index'))
             ->assertSessionHas('status', 'Data statistik selesai diperiksa dan disetujui. Data belum dipublikasikan.');
@@ -186,26 +195,6 @@ it('does not automatically publish shared or excluded data after approval', func
     }
 });
 
-it('approves an administrator choice to keep a public-access submission private', function (): void {
-    $context = createReviewContext();
-    $submission = submitIndicatorPackage($context);
-
-    $this->actingAs($context['admin'])
-        ->post(route('admin.data-statistics.review', $submission), [
-            'decision' => 'approved',
-            'publication_choice' => 'private',
-        ])
-        ->assertRedirect(route('admin.data-statistics.index'))
-        ->assertSessionHas('status', 'Data statistik selesai diperiksa dan disetujui. Data belum dipublikasikan.');
-
-    $submission->refresh();
-
-    expect($submission->status)->toBe(StatisticalSubmission::STATUS_APPROVED)
-        ->and($submission->published_at)->toBeNull();
-
-    expect($context['dataMaster']->fresh()->access_level)->toBe('public');
-});
-
 it('allows an administrator to publish shared or excluded data while approving it', function (): void {
     foreach (['shared', 'excluded'] as $accessLevel) {
         $context = createReviewContext();
@@ -218,7 +207,7 @@ it('allows an administrator to publish shared or excluded data while approving i
         $this->actingAs($context['admin'])
             ->post(route('admin.data-statistics.review', $submission), [
                 'decision' => 'approved',
-                'publish_after_approval' => '1',
+                'publication_choice' => 'public',
             ])
             ->assertRedirect(route('admin.data-statistics.index'))
             ->assertSessionHas('status', 'Data statistik disetujui dan dipublikasikan sesuai hak akses.');
@@ -236,6 +225,49 @@ it('allows an administrator to publish shared or excluded data while approving i
             'activity' => 'Mempublikasikan Data Statistik',
         ]);
     }
+});
+
+it('allows an administrator to approve public data without publishing it', function (): void {
+    $context = createReviewContext();
+    $submission = submitIndicatorPackage($context);
+
+    $this->actingAs($context['admin'])
+        ->post(route('admin.data-statistics.review', $submission), [
+            'decision' => 'approved',
+            'publication_choice' => 'private',
+        ])
+        ->assertRedirect(route('admin.data-statistics.index'))
+        ->assertSessionHas('status', 'Data statistik selesai diperiksa dan disetujui. Data belum dipublikasikan.');
+
+    expect($submission->fresh()->status)->toBe(StatisticalSubmission::STATUS_APPROVED)
+        ->and($submission->fresh()->published_at)->toBeNull();
+});
+
+it('rejects an invalid publication choice before approving a submission', function (): void {
+    $context = createReviewContext();
+    $submission = submitIndicatorPackage($context);
+
+    $this->actingAs($context['admin'])
+        ->post(route('admin.data-statistics.review', $submission), [
+            'decision' => 'approved',
+            'publication_choice' => 'unlisted',
+        ])
+        ->assertSessionHasErrors('publication_choice');
+
+    expect($submission->fresh()->status)->toBe(StatisticalSubmission::STATUS_PENDING);
+});
+
+it('requires a publication choice before approving a submission', function (): void {
+    $context = createReviewContext();
+    $submission = submitIndicatorPackage($context);
+
+    $this->actingAs($context['admin'])
+        ->post(route('admin.data-statistics.review', $submission), [
+            'decision' => 'approved',
+        ])
+        ->assertSessionHasErrors('publication_choice');
+
+    expect($submission->fresh()->status)->toBe(StatisticalSubmission::STATUS_PENDING);
 });
 
 it('shows the staged review screen and records the administrator opening the submission', function (): void {
@@ -335,6 +367,7 @@ it('requires confirmation of a metadata proposal before accepting a submission',
     $this->actingAs($context['admin'])
         ->post(route('admin.data-statistics.review', $submission), [
             'decision' => 'approved',
+            'publication_choice' => 'public',
         ])
         ->assertSessionHasErrors('metadata_confirmed');
 
@@ -344,6 +377,7 @@ it('requires confirmation of a metadata proposal before accepting a submission',
         ->post(route('admin.data-statistics.review', $submission), [
             'decision' => 'approved',
             'metadata_confirmed' => '1',
+            'publication_choice' => 'public',
         ])
         ->assertRedirect(route('admin.data-statistics.index'));
 

@@ -11,3 +11,7 @@ Artisan::command('inspire', function () {
 Schedule::command('collection-tasks:report-expired')
     ->everyMinute()
     ->withoutOverlapping();
+
+Schedule::command('dw:load --trigger=jadwal')
+    ->dailyAt('01:30')
+    ->withoutOverlapping();

@@ -254,6 +254,7 @@
                 </div>
             </div>
             <div class="sd-category"><span>{{ $indicator['category'] ?: 'Bidang '.$indicator['name'] }}</span></div>
+            @include('landing.partials.blockchain-badge', ['indicator' => $indicator])
         </section>
 
         <section class="sd-card" aria-label="Konten dataset">
