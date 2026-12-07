@@ -84,6 +84,42 @@ class DashboardController extends Controller
             ];
         }
 
+        $currentYear = now()->year;
+        $previousYear = $currentYear - 1;
+        $growthFor = static function (int $current, int $previous): array {
+            $difference = $current - $previous;
+            $direction = match (true) {
+                $difference > 0 => 'up',
+                $difference < 0 => 'down',
+                default => 'neutral',
+            };
+
+            return [
+                'current' => $current,
+                'previous' => $previous,
+                'direction' => $direction,
+                'label' => $difference === 0
+                    ? '→0%'
+                    : ($previous === 0
+                        ? '↑Baru'
+                        : ($difference > 0 ? '↑' : '↓').(int) round(abs($difference) / $previous * 100).'%'),
+            ];
+        };
+        $yearlyGrowth = [
+            'datasets' => $growthFor(
+                array_sum($monthlyStatistics[$currentYear]['datasets'] ?? []),
+                array_sum($monthlyStatistics[$previousYear]['datasets'] ?? []),
+            ),
+            'organizations' => $growthFor(
+                Organization::query()->whereYear('created_at', $currentYear)->count(),
+                Organization::query()->whereYear('created_at', $previousYear)->count(),
+            ),
+            'visitors' => $growthFor(
+                array_sum($monthlyStatistics[$currentYear]['views'] ?? []),
+                array_sum($monthlyStatistics[$previousYear]['views'] ?? []),
+            ),
+        ];
+
         $perPage = 4;
         $totalDataset = $indicators->count();
         $lastPage = max(1, (int) ceil($totalDataset / $perPage));
@@ -108,6 +144,7 @@ class DashboardController extends Controller
             'recentDatasets' => $recentDatasets,
             'monthlyStatistics' => $monthlyStatistics,
             'chartYears' => $chartYears,
+            'yearlyGrowth' => $yearlyGrowth,
         ]);
     }
 }

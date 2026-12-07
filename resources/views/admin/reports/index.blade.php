@@ -55,8 +55,6 @@ button.report-action{cursor:pointer;}
                 <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 21h18v-2H3v2Zm2-4h3V9H5v8Zm5 0h4V3h-4v14Zm6 0h5v-9h-5v9Z"/></svg>
               @elseif ($report['icon'] === 'chart')
                 <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 19h18v2H3v-2Zm2-2V9h3v8H5Zm5 0V4h3v13h-3Zm5 0v-6h3v6h-3Z"/></svg>
-              @elseif ($report['icon'] === 'map')
-                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5Z"/></svg>
               @elseif ($report['icon'] === 'trend')
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>
               @else

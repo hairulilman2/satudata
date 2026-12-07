@@ -758,6 +758,21 @@ body.dark .empty-state p{color:#8998b6;}
 body.dark .empty-state svg{color:#50617f;}
 body.dark .site-footer{background:linear-gradient(135deg,#08132e 0%,#102750 100%);}
 @media(max-width:600px){.public-chart svg{min-height:160px;}}
+[data-scroll-reveal]{
+  opacity:0;
+  transform:translateY(18px);
+  transition:opacity .55s var(--ease),transform .55s var(--ease);
+}
+[data-scroll-reveal].is-visible{
+  opacity:1;
+  transform:translateY(0);
+}
+.dataset-card[data-scroll-reveal].is-visible:hover{transform:translateY(-2px);}
+.dataset-grid [data-scroll-reveal]:nth-child(2){transition-delay:90ms;}
+.dataset-grid [data-scroll-reveal]:nth-child(3){transition-delay:160ms;}
+@media(prefers-reduced-motion:reduce){
+  [data-scroll-reveal]{opacity:1;transform:none;transition:none;}
+}
 </style>
 </head>
 <body class="page-fade">
@@ -995,6 +1010,36 @@ body.dark .site-footer{background:linear-gradient(135deg,#08132e 0%,#102750 100%
 document.getElementById('backToTop')?.addEventListener('click', () => {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 });
+</script>
+
+<script nonce="{{ $cspNonce }}">
+(() => {
+  if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    return;
+  }
+
+  const revealElements = document.querySelectorAll([
+    '.dataset-hero',
+    '.dataset-content > .filter-bar',
+    '.dataset-content > .section-title',
+    '.dataset-grid .dataset-card',
+    '.dataset-content > .empty-state',
+  ].join(','));
+
+  const observer = new IntersectionObserver((entries, currentObserver) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('is-visible');
+        currentObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -36px 0px' });
+
+  revealElements.forEach((element) => {
+    element.setAttribute('data-scroll-reveal', '');
+    observer.observe(element);
+  });
+})();
 </script>
 
 @vite('resources/js/app.js')

@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\RecommendationRequest;
 use App\Models\User;
-use App\Services\Warehouse\IndicatorTrendReport;
 use App\Services\Warehouse\OpdPerformanceReport;
 use App\Services\Warehouse\RegionCompletenessReport;
 use Illuminate\Http\Request;
@@ -14,9 +14,6 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminReportController extends Controller
 {
-    /** Laporan yang dihitung dari tabel data warehouse (dw_*) dan memakai pilihan tahun. */
-    public const WAREHOUSE_REPORTS = ['kinerja-opd', 'sumber-data', 'tren-indikator'];
-
     public const REPORTS = [
         'pengguna' => [
             'title' => 'Laporan Pengguna',
@@ -36,15 +33,15 @@ class AdminReportController extends Controller
             'theme' => 'yellow',
             'icon' => 'chart',
         ],
-        'tren-indikator' => [
-            'title' => 'Laporan Tren Indikator',
-            'description' => 'Perubahan nilai indikator tiap kabupaten/kota dari tahun ke tahun',
+        'rekomendasi' => [
+            'title' => 'Izin Rekomendasi',
+            'description' => 'Rekapitulasi izin statistik',
             'theme' => 'green',
-            'icon' => 'map',
+            'icon' => 'document',
         ],
     ];
 
-    public function export(Request $request, string $report, string $format, OpdPerformanceReport $performance, RegionCompletenessReport $completeness, IndicatorTrendReport $trend): View|StreamedResponse
+    public function export(Request $request, string $report, string $format, OpdPerformanceReport $performance, RegionCompletenessReport $completeness): View|StreamedResponse
     {
         abort_unless(array_key_exists($report, self::REPORTS), 404);
         abort_unless(in_array($format, ['pdf', 'csv'], true), 404);
@@ -53,34 +50,25 @@ class AdminReportController extends Controller
         $printTitle = $title;
         $note = null;
 
-        if (in_array($report, self::WAREHOUSE_REPORTS, true)) {
+        if ($report === 'kinerja-opd' || $report === 'sumber-data') {
             $loadedAt = $performance->lastLoadedAt();
             $loadedNote = $loadedAt === null
                 ? 'Data warehouse belum dimuat. Jalankan: php artisan dw:load'
                 : 'Sumber: data warehouse, terakhir dimuat '.$loadedAt->setTimezone(config('app.timezone'))->format('d/m/Y H:i').'.';
 
-            [$source, $caveat, $headers] = match ($report) {
-                'kinerja-opd' => [
-                    $performance,
-                    'Skor = 50% ketepatan waktu + 30% kelengkapan + 20% skor revisi.',
-                    OpdPerformanceReport::HEADERS,
-                ],
-                'sumber-data' => [
-                    $completeness,
-                    'Kelengkapan dihitung dari 13 kabupaten/kota yang punya nilai pada tahun data tersebut.',
-                    RegionCompletenessReport::HEADERS,
-                ],
-                'tren-indikator' => [
-                    $trend,
-                    'Nilai dibandingkan dengan tahun terdekat sebelumnya yang punya data; peringkat hanya antarkabupaten/kota.',
-                    IndicatorTrendReport::HEADERS,
-                ],
-            };
-
-            $year = $this->requestedYear($request, $source->years()[0]);
-            $rows = $source->forYear($year)['csv_rows'];
-            $printTitle = "{$title} Tahun {$year}";
-            $note = "{$loadedNote} {$caveat}";
+            if ($report === 'kinerja-opd') {
+                $year = $this->requestedYear($request, $performance->years()[0]);
+                $headers = OpdPerformanceReport::HEADERS;
+                $rows = $performance->forYear($year)['csv_rows'];
+                $printTitle = "{$title} Tahun {$year}";
+                $note = $loadedNote.' Skor = 50% ketepatan waktu + 30% kelengkapan + 20% skor revisi.';
+            } else {
+                $year = $this->requestedYear($request, $completeness->years()[0]);
+                $headers = RegionCompletenessReport::HEADERS;
+                $rows = $completeness->forYear($year)['csv_rows'];
+                $printTitle = "{$title} Tahun {$year}";
+                $note = $loadedNote.' Kelengkapan dihitung dari 13 kabupaten/kota yang punya nilai pada tahun data tersebut.';
+            }
         } else {
             [$headers, $rows] = $this->reportRows($report);
         }
@@ -138,6 +126,28 @@ class AdminReportController extends Controller
                         $user->email,
                         $user->organization?->name ?? '-',
                         $user->is_active ? 'Aktif' : 'Nonaktif',
+                    ])
+                    ->all(),
+            ],
+            'rekomendasi' => [
+                ['Nama Data', 'Perangkat Daerah', 'Pemohon', 'Jadwal', 'Status', 'Tanggal Pengajuan'],
+                RecommendationRequest::query()
+                    ->with(['organization:id,name', 'requester:id,name'])
+                    ->orderByDesc('created_at')
+                    ->get()
+                    ->map(fn (RecommendationRequest $request): array => [
+                        $request->table_name,
+                        $request->organization?->name ?? '-',
+                        $request->requester?->name ?? '-',
+                        $request->requested_schedule,
+                        match ($request->status) {
+                            'pending' => 'Menunggu',
+                            'approved' => 'Disetujui',
+                            'rejected' => 'Ditolak',
+                            'revision' => 'Perlu revisi',
+                            default => $request->status,
+                        },
+                        $request->created_at?->format('d/m/Y H:i') ?? '-',
                     ])
                     ->all(),
             ],

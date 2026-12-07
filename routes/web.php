@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\AdminRecommendationController;
 use App\Http\Controllers\Admin\AdminReportController;
 use App\Http\Controllers\Admin\AdminStatisticalSubmissionController;
 use App\Http\Controllers\Admin\AdminUserController;
+use App\Http\Controllers\ArController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DatasetController;
@@ -35,6 +36,14 @@ Route::get('/dataset/{dataMasterId}', [DatasetController::class, 'show'])
     ->whereNumber('dataMasterId')
     ->name('dataset.show');
 Route::get('/organisasi', [OrganisasiController::class, 'index'])->name('organisasi');
+
+Route::prefix('ar')->name('ar.')->middleware('throttle:60,1')->group(function (): void {
+    Route::get('/', [ArController::class, 'index'])->name('index');
+    Route::get('/peta', [ArController::class, 'map'])->name('map');
+    Route::get('/wilayah/{code}', [ArController::class, 'region'])
+        ->where('code', '[0-9]{2}\.[0-9]{2}')
+        ->name('region');
+});
 
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [AuthController::class, 'login']);

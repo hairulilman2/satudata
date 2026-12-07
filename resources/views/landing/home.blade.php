@@ -39,6 +39,23 @@ body.dark{
   background:#0a1628;
   color:#e7ecf5;
 }
+[data-scroll-reveal]{
+  opacity:0;
+  transform:translateY(18px);
+  transition:opacity .55s var(--ease),transform .55s var(--ease);
+}
+[data-scroll-reveal].is-visible{
+  opacity:1;
+  transform:translateY(0);
+}
+.db-stats-grid [data-scroll-reveal]:nth-child(2),
+.db-feature-strip [data-scroll-reveal]:nth-child(2),
+.db-latest-grid [data-scroll-reveal]:nth-child(2){transition-delay:90ms;}
+.db-feature-strip [data-scroll-reveal]:nth-child(3),
+.db-latest-grid [data-scroll-reveal]:nth-child(3){transition-delay:160ms;}
+@media(prefers-reduced-motion:reduce){
+  [data-scroll-reveal]{opacity:1;transform:none;transition:none;}
+}
 a{color:inherit;text-decoration:none;}
 button{font-family:inherit;}
 img{max-width:100%;display:block;}
@@ -848,6 +865,7 @@ body.dark .db-latest-org-mark{border-color:#2d3748;color:#94a3b8;}
   display:flex;
   flex-direction:column;
   min-height:0;
+  max-height:400px;
 }
 
 .db-pop-panel h4{
@@ -876,8 +894,8 @@ body.dark .db-latest-org-mark{border-color:#2d3748;color:#94a3b8;}
   display:flex;
   flex-direction:column;
   gap:6px;
-  max-height:270px;
   overflow-y:auto;
+  min-height:0;
   padding-right:4px;
 }
 
@@ -1690,6 +1708,13 @@ body.dark .theme-switch button[aria-pressed="true"]{background:#263451;color:#f8
       </div>
 
       {{-- Kartu statistik --}}
+      @php
+        $growthBadgeClasses = [
+            'up' => 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
+            'down' => 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300',
+            'neutral' => 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400',
+        ];
+      @endphp
       <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:absolute lg:bottom-6 lg:left-6 lg:z-30 lg:mt-0 lg:w-[calc(3*210px+2*16px)] lg:grid-cols-3">
 
         {{-- Jumlah dataset --}}
@@ -1701,9 +1726,9 @@ body.dark .theme-switch button[aria-pressed="true"]{background:#263451;color:#f8
             <div class="text-xs font-semibold text-slate-700 dark:text-slate-200">Jumlah dataset</div>
             <div class="mt-1 flex flex-wrap items-baseline gap-2">
               <span class="count-up text-2xl font-extrabold text-slate-900 dark:text-white" data-count="{{ $totalDataset ?? 0 }}">{{ $totalDataset ?? 0 }}</span>
-              <span class="inline-flex items-center whitespace-nowrap rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">↑0%</span>
+              <span class="inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium {{ $growthBadgeClasses[$yearlyGrowth['datasets']['direction']] }}">{{ $yearlyGrowth['datasets']['label'] }}</span>
             </div>
-            <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Diperbaharui hari ini</div>
+            <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Dibandingkan tahun sebelumnya</div>
           </div>
         </div>
 
@@ -1716,7 +1741,7 @@ body.dark .theme-switch button[aria-pressed="true"]{background:#263451;color:#f8
             <div class="text-xs font-semibold text-slate-700 dark:text-slate-200">Produsen Data</div>
             <div class="mt-1 flex flex-wrap items-baseline gap-2">
               <span class="count-up text-2xl font-extrabold text-slate-900 dark:text-white" data-count="{{ $totalOrganisasi ?? 0 }}">{{ $totalOrganisasi ?? 0 }}</span>
-              <span class="inline-flex items-center whitespace-nowrap rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">↑0%</span>
+              <span class="inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium {{ $growthBadgeClasses[$yearlyGrowth['organizations']['direction']] }}">{{ $yearlyGrowth['organizations']['label'] }}</span>
             </div>
             <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Organisasi/OPD</div>
           </div>
@@ -1731,9 +1756,9 @@ body.dark .theme-switch button[aria-pressed="true"]{background:#263451;color:#f8
             <div class="text-xs font-semibold text-slate-700 dark:text-slate-200">Total Pengunjung</div>
             <div class="mt-1 flex flex-wrap items-baseline gap-2">
               <span class="count-up text-2xl font-extrabold text-slate-900 dark:text-white" data-count="{{ $totalPengunjung ?? 0 }}">{{ $totalPengunjung ?? 0 }}</span>
-              <span class="inline-flex items-center whitespace-nowrap rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">↑0%</span>
+              <span class="inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium {{ $growthBadgeClasses[$yearlyGrowth['visitors']['direction']] }}">{{ $yearlyGrowth['visitors']['label'] }}</span>
             </div>
-            <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Dari awal tahun 2025</div>
+            <div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Dibandingkan tahun sebelumnya</div>
           </div>
         </div>
 
@@ -2069,43 +2094,6 @@ body.dark .theme-switch button[aria-pressed="true"]{background:#263451;color:#f8
     @endif
   </section>
 </div>
-{{-- STANDAR & KUALITAS DATA --}}
-<div class="wrap" style="margin-top:37px;">
-  <div class="db-standard-band">
-    <div class="db-standard-item">
-      <div class="db-standard-icon" style="background:#e8f0fe;color:#1c5cf0;">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><polyline points="20 6 9 17 4 12"/></svg>
-      </div>
-      <div>
-        <h4>Standar Data</h4>
-        <p>Mengacu pada prinsip Satu Data Indonesia untuk keterpaduan data</p>
-      </div>
-    </div>
-
-    <div class="db-standard-item">
-      <div class="db-standard-icon" style="background:#e4f7ea;color:#1a9a52;">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-      </div>
-      <div>
-        <h4>Metadata Baku</h4>
-        <p>Setiap dataset dilengkapi metadata terstandarisasi untuk transparansi</p>
-      </div>
-    </div>
-
-    <div class="db-standard-item">
-      <div class="db-standard-icon" style="background:#fff2e0;color:#e88a1c;">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-      </div>
-      <div>
-        <h4>Interoperabilitas</h4>
-        <p>Format terbuka mendukung pertukaran data antar sistem pemerintah</p>
-      </div>
-    </div>
-  </div>
-</div>
-</div>
-
-
 <script nonce="{{ $cspNonce }}">
 // Count Up Animation
 function countUp(el){
@@ -2169,7 +2157,7 @@ function updatePopulationPanel(selectedId = null) {
   const rankedRegions = KAB_DATA.slice().sort((a, b) => b.datasetCount - a.datasetCount);
   const dataToShow = selectedId
     ? KAB_DATA.filter(k => k.id === selectedId)
-    : rankedRegions.slice(0, 6);
+    : rankedRegions;
   const maxDatasets = Math.max(...dataToShow.map(region => region.datasetCount), 1);
   
   // Update total
@@ -2283,6 +2271,40 @@ if (mapSvg) {
     .catch(() => { mapSvg.innerHTML = '<text x="320" y="310" text-anchor="middle">Peta Sulawesi Tengah belum dapat dimuat.</text>'; });
 }
 
+</script>
+
+<script nonce="{{ $cspNonce }}">
+(() => {
+  if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    return;
+  }
+
+  const revealElements = document.querySelectorAll([
+    '#content > section[aria-label="Hero Banner"]',
+    '.db-stats-head',
+    '.db-stat-chart',
+    '.db-main-grid > .db-panel',
+    '.db-main-grid > .db-side-col',
+    '.db-feature-item',
+    '.db-latest-heading',
+    '.db-latest-card',
+    '.db-latest-pagination',
+  ].join(','));
+
+  const observer = new IntersectionObserver((entries, currentObserver) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('is-visible');
+        currentObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -36px 0px' });
+
+  revealElements.forEach((element) => {
+    element.setAttribute('data-scroll-reveal', '');
+    observer.observe(element);
+  });
+})();
 </script>
 
 {{-- FOOTER --}}

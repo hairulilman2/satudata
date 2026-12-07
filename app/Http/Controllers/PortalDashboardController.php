@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\CollectionPeriod;
 use App\Models\CollectionTask;
 use App\Models\Organization;
+use App\Models\RecommendationRequest;
 use App\Models\StatisticalSubmission;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -18,10 +19,10 @@ class PortalDashboardController extends Controller
         $publishedTaskCount = StatisticalSubmission::query()
             ->where('status', StatisticalSubmission::STATUS_APPROVED)
             ->count();
-        $metadataProposalsCount = StatisticalSubmission::query()
-            ->whereNotNull('metadata->proposal')
-            ->where('metadata->proposal', '!=', '')
-            ->count();
+        $pendingSubmissions = StatisticalSubmission::query()
+            ->where('status', StatisticalSubmission::STATUS_PENDING);
+        $pendingRecommendations = RecommendationRequest::query()
+            ->where('status', 'pending');
 
         $draftTasksCount = CollectionTask::query()
             ->whereDoesntHave('submission')
@@ -99,17 +100,21 @@ class PortalDashboardController extends Controller
                 ->where('status', StatisticalSubmission::STATUS_REVISION)
                 ->count(),
             'lockedTasksCount' => $lockedTasksCount,
-            'metadataProposalsCount' => $metadataProposalsCount,
+            'pendingSubmissionsCount' => (clone $pendingSubmissions)->count(),
+            'recommendationRequestsCount' => (clone $pendingRecommendations)->count(),
             'organizations' => $organizations,
             'activePeriods' => $activePeriods,
-            'metadataProposals' => StatisticalSubmission::query()
-                ->whereNotNull('metadata->proposal')
-                ->where('metadata->proposal', '!=', '')
+            'pendingSubmissions' => $pendingSubmissions
                 ->with([
                     'collectionTask.collectionPeriod.dataMaster',
                     'collectionTask.organization',
                 ])
                 ->orderByDesc('submitted_at')
+                ->limit(4)
+                ->get(),
+            'recommendationRequests' => $pendingRecommendations
+                ->with('organization:id,name')
+                ->orderByDesc('created_at')
                 ->limit(4)
                 ->get(),
         ]);

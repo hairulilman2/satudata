@@ -52,6 +52,7 @@ class AdminRecommendationController extends Controller
                     'max:50',
                     Rule::unique('data_masters', 'code'),
                 ],
+                'metadata_required' => ['exclude_unless:decision,approved', 'nullable', 'boolean'],
                 'review_note' => ['required_if:decision,rejected,revision', 'nullable', 'string', 'max:2000'],
             ]);
 
@@ -65,7 +66,9 @@ class AdminRecommendationController extends Controller
                     'recommendation_request_id' => $lockedRequest->id,
                     'type' => 'indicator_table',
                     'access_level' => 'excluded',
-                    'required_metadata' => [],
+                    'required_metadata' => ($validated['metadata_required'] ?? false)
+                        ? DataMaster::METADATA_KEYS
+                        : [],
                     'column_format' => match (mb_strtolower($lockedRequest->requested_schedule ?? '')) {
                         'bulanan' => 'month',
                         'triwulanan' => 'quarter',

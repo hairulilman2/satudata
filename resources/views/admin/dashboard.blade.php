@@ -158,27 +158,45 @@ body{min-height:100vh;margin:0;background:var(--admin-bg);color:var(--admin-ink)
         <div class="dashboard-stack">
           <section class="admin-panel dashboard-panel" aria-labelledby="admin-actions-title">
             <div class="section-heading">
-              <div><h2 id="admin-actions-title">Perlu tindakan Admin</h2><p>Permintaan dan usulan yang dikirim Perangkat Daerah.</p></div>
+              <div><h2 id="admin-actions-title">Perlu tindakan Admin</h2><p>Permintaan dari Perangkat Daerah yang menunggu tinjauan.</p></div>
             </div>
 
             <div class="action-group">
               <div class="action-group-heading">
-                <h3>Usulan metadata dari OPD</h3>
-                <span class="action-count">{{ $metadataProposalsCount }}</span>
+                <h3>Pengiriman data dari OPD</h3>
+                <span class="action-count">{{ $pendingSubmissionsCount }}</span>
               </div>
-              @forelse ($metadataProposals as $submission)
+              @forelse ($pendingSubmissions as $submission)
                 @php
                   $task = $submission->collectionTask;
                 @endphp
                 <a class="action-row" href="{{ route('admin.data-statistics.index') }}">
                   <span class="action-copy">
                     <span class="action-title">{{ $task->organization->name }} · {{ $task->collectionPeriod->dataMaster->name }}</span>
-                    <span class="action-description">{{ $submission->metadata['proposal'] }}</span>
+                    <span class="action-description">{{ filled($submission->metadata['proposal'] ?? null) ? $submission->metadata['proposal'] : 'Pengiriman data menunggu tinjauan Admin.' }}</span>
                   </span>
                   <span class="action-button">Lihat</span>
                 </a>
               @empty
-                <p class="empty-note">Belum ada usulan metadata dari OPD.</p>
+                <p class="empty-note">Belum ada pengiriman data yang menunggu tinjauan.</p>
+              @endforelse
+            </div>
+
+            <div class="action-group">
+              <div class="action-group-heading">
+                <h3>Rekomendasi data dari OPD</h3>
+                <span class="action-count">{{ $recommendationRequestsCount }}</span>
+              </div>
+              @forelse ($recommendationRequests as $recommendation)
+                <a class="action-row" href="{{ route('admin.recommendations.index') }}">
+                  <span class="action-copy">
+                    <span class="action-title">{{ $recommendation->organization->name }} · {{ $recommendation->table_name }}</span>
+                    <span class="action-description">{{ $recommendation->justification }}</span>
+                  </span>
+                  <span class="action-button">Tinjau</span>
+                </a>
+              @empty
+                <p class="empty-note">Belum ada rekomendasi data yang menunggu tinjauan.</p>
               @endforelse
             </div>
           </section>

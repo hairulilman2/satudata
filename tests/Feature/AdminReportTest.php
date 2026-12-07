@@ -19,7 +19,7 @@ it('shows the report center and its four export options to administrators', func
         ->assertSee('Pusat Laporan')
         ->assertSee('Laporan Pengguna')
         ->assertSee('Laporan Sumber Data')
-        ->assertSee('Laporan Tren Indikator')
+        ->assertSee('Izin Rekomendasi')
         ->assertSee('Laporan Kinerja OPD')
         ->assertSee('name="tahun"', false)
         ->assertSee(route('admin.reports.export', ['pengguna', 'pdf']))
@@ -79,7 +79,7 @@ it('provides a CSV export for every report card', function (): void {
             ->toContain(match ($report) {
                 'pengguna' => 'Nama Pengguna',
                 'sumber-data' => 'Nama Data',
-                'tren-indikator' => 'Perubahan (%)',
+                'rekomendasi' => 'Nama Data',
                 'kinerja-opd' => 'Skor Kinerja',
             });
     }

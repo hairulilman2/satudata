@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kompilasi penanda AR</title>
+<style>body{font-family:system-ui,sans-serif;max-width:560px;margin:32px auto;padding:0 16px;color:#101828}button{height:40px;padding:0 16px;border:0;border-radius:8px;background:#0e3aa3;color:#fff;font:inherit;cursor:pointer}progress{width:100%}#hasil a{display:inline-block;margin-top:12px}</style>
+</head>
+<body>
+<h1>Kompilasi penanda AR</h1>
+<p>Pilih gambar penanda (mis. <code>penanda-sulteng.png</code>), lalu unduh <code>targets.mind</code> dan simpan di <code>public/ar-assets/</code>. Proses berjalan di browser dan butuh sekitar satu menit.</p>
+<p><input type="file" id="berkas" accept="image/png,image/jpeg"> <button type="button" id="mulai">Kompilasi</button></p>
+<progress id="kemajuan" max="100" value="0" hidden></progress>
+<p id="hasil" role="status"></p>
+<script type="module">
+import { Compiler } from 'https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js';
+
+const berkas = document.getElementById('berkas');
+const hasil = document.getElementById('hasil');
+const kemajuan = document.getElementById('kemajuan');
+
+document.getElementById('mulai').addEventListener('click', async () => {
+  if (!berkas.files.length) { hasil.textContent = 'Pilih gambar dulu.'; return; }
+  hasil.textContent = 'Memproses…';
+  kemajuan.hidden = false;
+  try {
+    const gambar = new Image();
+    gambar.src = URL.createObjectURL(berkas.files[0]);
+    await gambar.decode();
+    const compiler = new Compiler();
+    await compiler.compileImageTargets([gambar], (p) => { kemajuan.value = p; });
+    const data = await compiler.exportData();
+    const url = URL.createObjectURL(new Blob([data]));
+    hasil.innerHTML = 'Selesai. <a href="' + url + '" download="targets.mind">Unduh targets.mind</a>';
+  } catch (e) {
+    hasil.textContent = 'Gagal: ' + e.message;
+  }
+});
+</script>
+</body>
+</html>

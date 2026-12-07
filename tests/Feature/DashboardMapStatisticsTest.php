@@ -72,6 +72,9 @@ it('shows published dataset counts for each Sulawesi Tengah region', function ()
         ->assertViewHas('totalDataset', 7)
         ->assertViewHas('totalOrganisasi', 1)
         ->assertViewHas('totalPengunjung', 0)
+        ->assertViewHas('yearlyGrowth', fn (array $growth): bool => $growth['datasets']['label'] === '↑Baru'
+            && $growth['organizations']['label'] === '↑Baru'
+            && $growth['visitors']['label'] === '→0%')
         ->assertViewHas('datasetCountsByRegion', fn (array $counts): bool => $counts['banggai'] === 2
             && $counts['palu'] === 2
             && $counts['donggala'] === 0)
@@ -101,7 +104,18 @@ it('shows published dataset counts for each Sulawesi Tengah region', function ()
 });
 
 it('plots published datasets by month and counts public dataset detail views', function (): void {
+    $this->freezeTime();
+    $currentMonth = CarbonImmutable::now()->startOfMonth();
     $organization = Organization::query()->create(['name' => 'Dinas Statistik']);
+    $previousOrganization = Organization::query()->create(['name' => 'Dinas Tahun Lalu']);
+    $anotherPreviousOrganization = Organization::query()->create(['name' => 'Dinas Tahun Lalu 2']);
+    $previousYearStart = $currentMonth->subYear()->startOfYear();
+    $previousOrganization->forceFill(['created_at' => $previousYearStart])->saveQuietly();
+    $anotherPreviousOrganization->forceFill(['created_at' => $previousYearStart])->saveQuietly();
+
+    $previousVisitor = Visitor::query()->create([]);
+    $previousVisitor->forceFill(['created_at' => $previousYearStart])->saveQuietly();
+
     $createPublishedDataset = function (string $name, CarbonImmutable $publishedAt, string $accessLevel = 'public') use ($organization): DataMaster {
         $dataMaster = DataMaster::query()->create([
             'name' => $name,
@@ -136,9 +150,9 @@ it('plots published datasets by month and counts public dataset detail views', f
         return $dataMaster;
     };
 
-    $currentMonth = CarbonImmutable::now()->startOfMonth();
     $currentDataset = $createPublishedDataset('Dataset bulan ini', $currentMonth);
     $createPublishedDataset('Dataset lain bulan ini', $currentMonth);
+    $createPublishedDataset('Dataset ketiga bulan ini', $currentMonth);
     $createPublishedDataset('Dataset tahun lalu', $currentMonth->subYear()->startOfYear());
     $createPublishedDataset('Dataset tahun lalu', $currentMonth->subYear()->startOfYear(), 'shared');
 
@@ -154,16 +168,33 @@ it('plots published datasets by month and counts public dataset detail views', f
             $currentMonthIndex = $currentMonth->month - 1;
             $previousYear = $currentYear - 1;
 
-            return $statistics[$currentYear]['datasets'][$currentMonthIndex] === 2
+            return $statistics[$currentYear]['datasets'][$currentMonthIndex] === 3
                 && $statistics[$currentYear]['views'][$currentMonthIndex] === 1
                 && $statistics[$previousYear]['datasets'][0] === 2;
         })
+        ->assertViewHas('yearlyGrowth', fn (array $growth): bool => $growth['datasets'] === [
+            'current' => 3,
+            'previous' => 2,
+            'direction' => 'up',
+            'label' => '↑50%',
+        ] && $growth['organizations'] === [
+            'current' => 1,
+            'previous' => 2,
+            'direction' => 'down',
+            'label' => '↓50%',
+        ] && $growth['visitors'] === [
+            'current' => 1,
+            'previous' => 1,
+            'direction' => 'neutral',
+            'label' => '→0%',
+        ])
         ->assertSee('id="statsYear"', false)
         ->assertSee('id="datasetMonthlyChart"', false)
         ->assertSee('id="datasetViewsMonthlyChart"', false)
+        ->assertSee('↑50%')
         ->assertSee('addEventListener(\'change\', updateStatisticsCharts)', false);
 
-    expect(Visitor::query()->count())->toBe(1);
+    expect(Visitor::query()->count())->toBe(2);
 });
 
 it('uses the data master origin region to count its dataset on the landing map', function (): void {

@@ -1,8 +1,10 @@
 <?php
 
+use App\Models\Category;
 use App\Models\CollectionPeriod;
 use App\Models\DataMaster;
 use App\Models\Organization;
+use App\Models\RecommendationRequest;
 use App\Models\StatisticalSubmission;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -48,18 +50,46 @@ it('shows live submission and organization compliance data', function (): void {
         'metadata' => ['proposal' => 'Tambahkan cakupan sekolah swasta'],
         'submitted_at' => now(),
     ]);
+    $category = Category::query()->create(['name' => 'Pendidikan']);
+    RecommendationRequest::query()->create([
+        'organization_id' => $organization->id,
+        'requested_by' => $operator->id,
+        'table_name' => 'Data Pendidikan',
+        'category_id' => $category->id,
+        'region' => 'Kota Palu',
+        'requested_columns' => 'Tahun, Jumlah',
+        'justification' => 'Untuk perencanaan pendidikan daerah.',
+        'status' => 'pending',
+    ]);
+    RecommendationRequest::query()->create([
+        'organization_id' => $organization->id,
+        'requested_by' => $operator->id,
+        'table_name' => 'Rekomendasi selesai',
+        'category_id' => $category->id,
+        'region' => 'Kota Palu',
+        'requested_columns' => 'Tahun, Jumlah',
+        'justification' => 'Permintaan yang sudah diproses.',
+        'status' => 'approved',
+    ]);
 
     $this->actingAs($admin)
         ->get(route('admin.dashboard'))
         ->assertOk()
         ->assertViewHas('publishedPercentage', 0)
+        ->assertViewHas('pendingSubmissionsCount', 1)
+        ->assertViewHas('recommendationRequestsCount', 1)
         ->assertSee('Capaian Terbit')
         ->assertSee('Draf')
         ->assertSee('Menunggu Review')
         ->assertSee('Perlu Revisi')
         ->assertSee('Terkunci')
         ->assertSee('0%')
+        ->assertSee('Pengiriman data dari OPD')
         ->assertSee('Tambahkan cakupan sekolah swasta')
+        ->assertSee('Rekomendasi data dari OPD')
+        ->assertSee('DINAS PENDIDIKAN · Data Pendidikan')
+        ->assertSee('Untuk perencanaan pendidikan daerah.')
+        ->assertDontSee('Rekomendasi selesai')
         ->assertSee('DINAS PENDIDIKAN')
         ->assertSee('1 dari 1 tugas')
         ->assertSee('100%')
@@ -130,12 +160,14 @@ it('shows dashboard publication and task status metrics', function (): void {
         ->assertViewHas('pendingReviewCount', 1)
         ->assertViewHas('revisionTasksCount', 1)
         ->assertViewHas('lockedTasksCount', 1)
+        ->assertViewHas('pendingSubmissionsCount', 1)
         ->assertSee('Capaian Terbit')
         ->assertSee('20%')
         ->assertSee('Draf')
         ->assertSee('Menunggu Review')
         ->assertSee('Perlu Revisi')
         ->assertSee('Terkunci')
+        ->assertSee('Pengiriman data menunggu tinjauan Admin.')
         ->assertSee('aria-valuenow="20"', false)
         ->assertSee('>1</span><span class="metric-unit">Tugas</span>', false);
 });

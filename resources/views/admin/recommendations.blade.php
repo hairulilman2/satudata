@@ -186,6 +186,22 @@
                 <p class="approval-field-error" id="approved-code-error-{{ $recommendation->id }}">{{ $message }}</p>
               @enderror
             </div>
+            <div class="approval-field">
+              <span style="color:#7d8898;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;">Metadata Tambahan (Produsen Data &amp; Satuan)</span>
+              <div style="display:flex;gap:16px;align-items:center;color:#344256;font-size:12px;">
+                <label style="display:inline-flex;gap:8px;align-items:center;font-size:12px;font-weight:600;color:#344256;text-transform:none;letter-spacing:0;">
+                  <input type="radio" name="metadata_required" value="1" @checked(old('metadata_required', '0') === '1')>
+                  <span>Wajib</span>
+                </label>
+                <label style="display:inline-flex;gap:8px;align-items:center;font-size:12px;font-weight:600;color:#344256;text-transform:none;letter-spacing:0;">
+                  <input type="radio" name="metadata_required" value="0" @checked(old('metadata_required', '0') !== '1')>
+                  <span>Tidak perlu</span>
+                </label>
+              </div>
+              @error('metadata_required')
+                <p class="approval-field-error">{{ $message }}</p>
+              @enderror
+            </div>
             <h4 class="approval-summary-title">Ringkasan Permintaan OPD</h4>
             <dl class="approval-summary">
               <div><dt>Perangkat Daerah</dt><dd>{{ $recommendation->organization->name }}</dd></div>
