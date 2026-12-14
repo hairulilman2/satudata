@@ -8,7 +8,7 @@
 </head>
 <body>
 <h1>Kompilasi penanda AR</h1>
-<p>Pilih gambar penanda (mis. <code>penanda-sulteng.png</code>), lalu unduh <code>targets.mind</code> dan simpan di <code>public/ar-assets/</code>. Proses berjalan di browser dan butuh sekitar satu menit.</p>
+<p>Pilih gambar peta yang akan dipindai, lalu unduh <code>peta-target.mind</code> dan simpan di <code>public/ar-assets/</code>. Proses berjalan di browser dan butuh sekitar satu menit.</p>
 <p><input type="file" id="berkas" accept="image/png,image/jpeg"> <button type="button" id="mulai">Kompilasi</button></p>
 <progress id="kemajuan" max="100" value="0" hidden></progress>
 <p id="hasil" role="status"></p>
@@ -31,7 +31,7 @@ document.getElementById('mulai').addEventListener('click', async () => {
     await compiler.compileImageTargets([gambar], (p) => { kemajuan.value = p; });
     const data = await compiler.exportData();
     const url = URL.createObjectURL(new Blob([data]));
-    hasil.innerHTML = 'Selesai. <a href="' + url + '" download="targets.mind">Unduh targets.mind</a>';
+    hasil.innerHTML = 'Selesai. <a href="' + url + '" download="peta-target.mind">Unduh peta-target.mind</a>';
   } catch (e) {
     hasil.textContent = 'Gagal: ' + e.message;
   }

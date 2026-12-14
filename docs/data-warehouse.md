@@ -61,8 +61,9 @@ format `table_data` tidak dikenali.
 
 ## 4. Laporan di Pusat Laporan yang bersumber dari warehouse
 
-Menu **Laporan > Cetak Laporan**. Dua dari empat kartu membaca warehouse (bukan tabel operasional), keduanya dengan
-pilihan tahun serta ekspor PDF/CSV. Laporan Pengguna dan Izin Rekomendasi tetap membaca tabel operasional.
+Menu **Laporan > Cetak Laporan**. Tiga dari empat kartu membaca warehouse (bukan tabel operasional), semuanya dengan
+pilihan tahun serta ekspor PDF/CSV. Laporan Pengguna tetap membaca tabel operasional. Daftar permohonan rekomendasi
+tetap tersedia di menu Rekomendasi.
 
 ### 4a. Laporan Kinerja OPD
 Per OPD untuk satu tahun (tahun batas waktu pengumpulan), peringkat, dan baris roll-up provinsi.
@@ -82,6 +83,13 @@ Per indikator untuk satu tahun data (`App\Services\Warehouse\RegionCompletenessR
 yang punya nilai, persentase kelengkapan, dan daftar wilayah yang belum terisi. Baris tingkat provinsi tidak dihitung
 sebagai wilayah terisi. Indikator yang pernah punya data ditampilkan; bila pada tahun terpilih belum ada wilayah terisi,
 barisnya muncul dengan 0 wilayah agar celah datanya terlihat. Baris terakhir memuat rata-rata kelengkapan seluruh data.
+
+### 4c. Laporan Tren Indikator
+Per indikator dan kabupaten/kota untuk satu tahun data (`App\Services\Warehouse\IndicatorTrendReport`): nilai tahun
+itu dibandingkan dengan tahun terdekat sebelumnya yang punya data (selisih, perubahan %, arah Naik/Turun/Tetap), serta
+peringkat antarwilayah dengan penanda Tertinggi dan Terendah. Tabel yang berisi beberapa kolom ukuran per tahun
+(mis. Laki-laki dan Perempuan) dipisah menjadi deret sendiri lewat kolom "Ukuran". Baris provinsi tidak diikutkan dalam
+peringkat. Nilai tanpa pembanding tampil dengan tanda "-".
 
 ## 5. Contoh query OLAP
 

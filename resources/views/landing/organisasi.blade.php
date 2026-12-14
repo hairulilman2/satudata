@@ -722,7 +722,14 @@ img{max-width:100%;display:block;}
 .organization-browser.has-selection .opd-detail-chart-bar{max-height:58px;}
 .organization-browser.has-selection .opd-detail-dataset{padding:7px 0;}
 .org-description{
-  display:none;
+  margin:6px 0 0;
+  color:#667085;
+  font-size:12px;
+  line-height:1.45;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
 }
 .org-profile-link{
   display:none;
@@ -1362,6 +1369,7 @@ body.dark .site-footer{background:linear-gradient(135deg,#08132e 0%,#102750 100%
             </div>
             <div class="org-content">
               <h3 class="org-title">{{ $organization->name }}</h3>
+              <p class="org-description">{{ $organization->description }}</p>
             </div>
           </div>
           <span class="org-card-dataset-count" aria-label="{{ number_format($publishedDatasetCounts[$organization->getKey()] ?? 0, 0, ',', '.') }} dataset">

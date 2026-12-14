@@ -17,23 +17,42 @@ class SecurityHeaders
 
         $response = $next($request);
 
-        $response->headers->set('Content-Security-Policy', implode('; ', [
+        // Halaman /ar (kamera + A-Frame/MindAR dari jsDelivr) butuh kebijakan yang lebih longgar daripada halaman lain.
+        // Pelonggaran hanya berlaku untuk rute itu; semua halaman lain tetap memakai kebijakan ketat.
+        $isAr = $request->routeIs('ar.index');
+        $cdn = 'https://cdn.jsdelivr.net';
+
+        $directives = [
             "default-src 'self'",
             "base-uri 'self'",
             "form-action 'self'",
             "frame-ancestors 'none'",
             "object-src 'none'",
-            "script-src 'self' 'nonce-{$nonce}'",
+            $isAr
+                ? "script-src 'self' 'nonce-{$nonce}' {$cdn} 'unsafe-eval'"
+                : "script-src 'self' 'nonce-{$nonce}'",
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
             "font-src 'self' https://fonts.gstatic.com data:",
-            "img-src 'self' data: https://*.tile.openstreetmap.org",
-            "connect-src 'self'",
+            $isAr
+                ? "img-src 'self' data: blob:"
+                : "img-src 'self' data: https://*.tile.openstreetmap.org",
+            $isAr ? "connect-src 'self' {$cdn}" : "connect-src 'self'",
             'frame-src https://www.google.com',
-        ]));
+        ];
+
+        if ($isAr) {
+            $directives[] = "worker-src 'self' blob:";
+            $directives[] = "media-src 'self' blob:";
+        }
+
+        $response->headers->set('Content-Security-Policy', implode('; ', $directives));
         $response->headers->set('X-Frame-Options', 'DENY');
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
-        $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+        $response->headers->set(
+            'Permissions-Policy',
+            $isAr ? 'camera=(self), microphone=(), geolocation=()' : 'camera=(), microphone=(), geolocation=()',
+        );
 
         if ($request->isSecure()) {
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');

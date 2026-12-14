@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\BlockchainAnchor;
+use App\Models\Category;
 use App\Models\DataMaster;
 use App\Services\Warehouse\ArMapData;
 use App\Services\Warehouse\WarehouseLoader;
@@ -20,16 +21,94 @@ function arSeed(string $access = 'public'): DataMaster
 }
 
 it('serves the AR page without logging in', function (): void {
-    $this->get(route('ar.index'))
+    $html = $this->get(route('ar.index'))
         ->assertOk()
-        ->assertSee('mindar-image-target', false)
-        ->assertSee(asset('ar-assets/targets.mind'), false)
-        ->assertSee('aframe@1.5.0', false)
-        ->assertSee('mind-ar@1.2.5', false);
+        ->assertSee('mindar-image-aframe.prod.js', false)
+        ->assertSee('peta-target.mind', false)
+        ->assertSee('id="scan-prompt"', false)
+        ->assertSee('id="peta-3d"', false)
+        ->assertSee('id="dataset-panel"', false)
+        ->assertSee('id="dataset-chart-view"', false)
+        ->assertSee('id="dataset-chart-back"', false)
+        ->assertSee('id="dataset-chart-3d"', false)
+        ->assertSee('data-chart-mode="bar"', false)
+        ->assertSee('data-chart-mode="donut"', false)
+        ->assertDontSee('dataset-bar-chart', false)
+        ->assertDontSee('dataset-donut-chart', false)
+        ->assertSee('id="peta-kontrol"', false)
+        ->assertSee('id="peta-zoom-in"', false)
+        ->assertSee('id="peta-putar-atas"', false)
+        ->assertSee('peta-layout.json', false)
+        ->assertSee('aframe@1.5.0/dist/aframe-v1.5.0.min.js', false)
+        ->assertDontSee('id="pilih-indikator"', false)
+        ->assertDontSee('id="ar-info"', false)
+        ->assertDontSee('id="ar-panel"', false)
+        ->getContent();
 
-    expect(public_path('ar-assets/targets.mind'))->toBeFile()
-        ->and(public_path('ar-assets/penanda-sulteng.png'))->toBeFile()
-        ->and(public_path('ar-assets/penanda.json'))->toBeFile();
+    expect(public_path('ar-assets/peta-layout.json'))->toBeFile()
+        ->and(public_path('ar-assets/peta-target.mind'))->toBeFile()
+        ->and(strpos($html, 'aframe-v1.5.0.min.js'))->toBeLessThan(strpos($html, 'mindar-image-aframe.prod.js'))
+        ->and(strpos($html, 'mindar-image-aframe.prod.js'))->toBeLessThan(strpos($html, '<a-scene'));
+});
+
+it('returns published dataset cards for only the selected mapped region', function (): void {
+    $category = Category::query()->create(['name' => 'data sektoral']);
+    $master = arSeed('excluded');
+    $master->update([
+        'name' => 'penghasilan per daerah sulawesi tengah',
+        'category_id' => $category->id,
+    ]);
+    dwTask($master, [
+        'table_data' => dwGrid([['Kabupaten Banggai', '125', '150']], ['Wilayah', '2025', '2026']),
+        'metadata' => ['definition' => 'test', 'data_year' => 2026],
+        'published_at' => now(),
+    ], 2026);
+
+    $draft = arSeed();
+    $draft->update(['name' => 'Dataset belum diterbitkan']);
+    dwTask($draft, [
+        'table_data' => dwGrid([['Kabupaten Banggai', '1', '2']], ['Wilayah', '2025', '2026']),
+        'metadata' => ['definition' => 'Draf', 'data_year' => 2026],
+    ], 2026);
+
+    $banggai = $this->getJson(route('ar.region', ['code' => '72.02']))->assertOk();
+    $palu = $this->getJson(route('ar.region', ['code' => '72.71']))->assertOk();
+
+    expect($banggai->json('kartu_dataset'))->toHaveCount(1)
+        ->and($banggai->json('kartu_dataset.0'))->toMatchArray([
+            'nama' => 'penghasilan per daerah sulawesi tengah',
+            'deskripsi' => 'test',
+            'tahun' => '2026',
+            'kategori' => 'data sektoral',
+        ])
+        ->and($palu->json('kartu_dataset'))->toBe([]);
+});
+
+it('returns chart points for a published dataset and 404 for an unpublished dataset', function (): void {
+    $published = arSeed('excluded');
+    $published->update(['name' => 'Penduduk Menurut Wilayah']);
+    $table = dwGrid([
+        ['Kabupaten Banggai', '125', '150'],
+        ['Kota Palu', '100', '130'],
+    ], ['Wilayah', '2025', '2026']);
+    $table['visualization'] = ['label_column' => 'region', 'value_column' => 2];
+    dwTask($published, [
+        'table_data' => $table,
+        'metadata' => ['definition' => 'Jumlah penduduk', 'data_year' => 2026, 'unit' => 'jiwa'],
+        'published_at' => now(),
+    ], 2026);
+
+    $draft = arSeed();
+    dwTask($draft, ['table_data' => dwGrid([['Kabupaten Banggai', '1', '2']])]);
+
+    $this->getJson(route('ar.dataset', ['dataMasterId' => $published->id]))
+        ->assertOk()
+        ->assertJsonPath('data.name', 'Penduduk Menurut Wilayah')
+        ->assertJsonPath('data.unit', 'jiwa')
+        ->assertJsonPath('data.chart_points.0.label', 'Kabupaten Banggai')
+        ->assertJsonPath('data.chart_points.0.value', 150);
+
+    $this->getJson(route('ar.dataset', ['dataMasterId' => $draft->id]))->assertNotFound();
 });
 
 it('returns the 3D map values for the selected indicator and year, public data only', function (): void {
@@ -136,4 +215,23 @@ it('matches every region of the GeoJSON used by the AR map with a warehouse regi
     $regionKeys = collect(array_keys(SultengRegions::KEMENDAGRI_CODES))->map(fn (string $name): string => ArMapData::key($name))->sort()->values()->all();
 
     expect($shapeKeys)->toBe($regionKeys)->and($shapeKeys)->toHaveCount(13);
+});
+
+it('relaxes the security headers only for the AR page', function (): void {
+    $ar = $this->get(route('ar.index'));
+    $csp = (string) $ar->headers->get('Content-Security-Policy');
+
+    $ar->assertHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
+    expect($csp)
+        ->toContain('https://cdn.jsdelivr.net')
+        ->toContain("worker-src 'self' blob:");
+
+    preg_match("/'nonce-([^']+)'/", $csp, $nonce);
+    $ar->assertSee('<script nonce="'.($nonce[1] ?? 'tidak-ada').'">', false);
+
+    $other = $this->get('/up');
+    $other->assertHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    expect((string) $other->headers->get('Content-Security-Policy'))
+        ->not->toContain('cdn.jsdelivr.net')
+        ->not->toContain('unsafe-eval');
 });

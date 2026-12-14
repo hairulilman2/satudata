@@ -10,76 +10,16 @@ use App\Models\Organization;
 use App\Models\StatisticalSubmission;
 use App\Models\User;
 use App\Services\Warehouse\IndicatorTableFlattener;
+use App\Services\Warehouse\IndicatorTrendReport;
 use App\Services\Warehouse\OpdPerformanceReport;
 use App\Services\Warehouse\RegionCompletenessReport;
 use App\Services\Warehouse\WarehouseLoader;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 
+require_once __DIR__.'/../Support/warehouse-helpers.php';
+
 uses(RefreshDatabase::class);
-
-function dwOrganization(string $name): Organization
-{
-    return Organization::query()->create(['code' => fake()->unique()->numerify('###'), 'name' => $name]);
-}
-
-function dwMaster(Organization $organization, ?Category $category = null, string $name = 'Jumlah Penduduk'): DataMaster
-{
-    return DataMaster::query()->create([
-        'name' => $name,
-        'organization_id' => $organization->id,
-        'category_id' => $category?->id,
-        'type' => 'indicator_table',
-        'access_level' => 'public',
-        'required_metadata' => [],
-        'default_region' => 'Kota Palu',
-        'column_format' => 'year',
-    ]);
-}
-
-/**
- * Tugas pengumpulan + (opsional) submission. Batas waktu periode 30 Juni $year.
- *
- * @param  array<string, mixed>  $submission  atribut submission; null = tidak ada kiriman
- */
-function dwTask(DataMaster $master, ?array $submission, int $year = 2025, string $periodName = 'Data Tahunan'): CollectionTask
-{
-    static $sequence = 0;
-    $sequence++;
-
-    $period = CollectionPeriod::query()->create([
-        'data_master_id' => $master->id,
-        'name' => "{$periodName} {$year} #{$sequence}",
-        'starts_on' => "{$year}-01-01",
-        'ends_on' => "{$year}-06-30",
-        'status' => 'open',
-    ]);
-    $task = CollectionTask::query()->create([
-        'collection_period_id' => $period->id,
-        'organization_id' => $master->organization_id,
-        'status' => $submission === null ? 'assigned' : 'submitted',
-        'issued_at' => now()->subYears(2),
-    ]);
-
-    if ($submission !== null) {
-        StatisticalSubmission::query()->create(array_merge([
-            'collection_task_id' => $task->id,
-            'status' => StatisticalSubmission::STATUS_APPROVED,
-            'submitted_at' => now()->subDays(3),
-            'reviewed_at' => now()->subDay(),
-            'is_late' => false,
-            'revision_count' => 0,
-            'metadata' => [],
-        ], $submission));
-    }
-
-    return $task;
-}
-
-function dwGrid(array $rows, array $columns = ['Wilayah', '2022', '2023']): array
-{
-    return ['input_mode' => 'grid', 'period' => 'Data Tahunan', 'columns' => $columns, 'rows' => $rows];
-}
 
 it('flattens an approved submission into dimensions and facts', function (): void {
     $category = Category::query()->create(['code' => 'KEP', 'name' => 'Kependudukan']);
@@ -317,6 +257,78 @@ it('exports the data source completeness report for the selected year', function
         ->assertOk()
         ->assertSee('Laporan Sumber Data Tahun 2023')
         ->assertSee('Sumber: data warehouse');
+});
+
+it('shows the trend of each regency against the previous data year with ranking', function (): void {
+    $master = dwMaster(dwOrganization('Dinas Kependudukan'));
+    dwTask($master, ['table_data' => dwGrid([
+        ['Kota Palu', '100', '150'],
+        ['Kabupaten Sigi', '50', '40'],
+        ['Kabupaten Poso', null, '200'],
+        ['Kabupaten Buol', '30', '30'],
+        ['Sulawesi Tengah', '1000', '2000'],
+    ])]);
+    app(WarehouseLoader::class)->run();
+    $report = app(IndicatorTrendReport::class);
+
+    $rows = collect($report->forYear(2023)['rows'])->keyBy('wilayah');
+
+    expect($rows->keys()->all())->toBe(['Kabupaten Poso', 'Kota Palu', 'Kabupaten Sigi', 'Kabupaten Buol'])
+        ->and($rows['Kabupaten Poso'])->toMatchArray(['peringkat' => 1, 'keterangan' => 'Tertinggi', 'tren' => '-', 'tahun_pembanding' => null])
+        ->and($rows['Kota Palu'])->toMatchArray([
+            'ukuran' => 'Nilai', 'nilai' => 150.0, 'tahun_pembanding' => 2022, 'nilai_pembanding' => 100.0,
+            'selisih' => 50.0, 'persen' => 50.0, 'tren' => 'Naik', 'peringkat' => 2, 'keterangan' => '-',
+        ])
+        ->and($rows['Kabupaten Sigi'])->toMatchArray(['selisih' => -10.0, 'persen' => -20.0, 'tren' => 'Turun', 'peringkat' => 3])
+        ->and($rows['Kabupaten Buol'])->toMatchArray(['tren' => 'Tetap', 'peringkat' => 4, 'keterangan' => 'Terendah'])
+        ->and($report->forYear(2022)['rows'])->toHaveCount(3)
+        ->and($report->forYear(2030)['rows'])->toBe([])
+        ->and(IndicatorTrendReport::measureOf('2022 - Laki-laki'))->toBe('Laki-laki')
+        ->and(IndicatorTrendReport::measureOf('2023'))->toBe('Nilai');
+});
+
+it('keeps separate trend series for each measure column of a year-per-row table', function (): void {
+    $master = dwMaster(dwOrganization('Dinas A'));
+    dwTask($master, ['table_data' => dwGrid([
+        ['Kota Palu', '2021', '5', '6'],
+        ['Kota Palu', '2022', '7', '8'],
+    ], ['Wilayah', 'Tahun', 'Laki-laki', 'Perempuan'])]);
+    app(WarehouseLoader::class)->run();
+
+    $rows = collect(app(IndicatorTrendReport::class)->forYear(2022)['rows'])->keyBy('ukuran');
+
+    expect($rows->keys()->sort()->values()->all())->toBe(['Laki-laki', 'Perempuan'])
+        ->and($rows['Laki-laki'])->toMatchArray(['nilai' => 7.0, 'nilai_pembanding' => 5.0, 'selisih' => 2.0, 'persen' => 40.0])
+        ->and($rows['Perempuan'])->toMatchArray(['nilai' => 8.0, 'nilai_pembanding' => 6.0, 'persen' => 33.3]);
+});
+
+it('exports the indicator trend report from the report center', function (): void {
+    $admin = User::factory()->create(['email' => 'admin@example.test', 'role' => 'admin']);
+    dwTask(dwMaster(dwOrganization('Dinas A')), ['table_data' => dwGrid([['Kota Palu', '100', '150'], ['Kabupaten Sigi', '50', '40']])]);
+    app(WarehouseLoader::class)->run();
+
+    $this->actingAs($admin)
+        ->get(route('admin.pages.show', 'cetak-laporan'))
+        ->assertOk()
+        ->assertSee('Laporan Tren Indikator')
+        ->assertSee(route('admin.reports.export', ['tren-indikator', 'pdf']), false);
+
+    $csv = $this->get(route('admin.reports.export', ['tren-indikator', 'csv']).'?tahun=2023');
+    $csv->assertOk();
+    expect($csv->streamedContent())
+        ->toContain('Perubahan (%)')
+        ->toContain('Kota Palu')
+        ->toContain('Tertinggi')
+        ->toContain('Terendah')
+        ->toContain('Naik')
+        ->toContain('Turun');
+
+    $this->get(route('admin.reports.export', ['tren-indikator', 'pdf']))
+        ->assertOk()
+        ->assertSee('Laporan Tren Indikator Tahun 2023')
+        ->assertSee('Sumber: data warehouse');
+
+    $this->get(route('admin.reports.export', ['rekomendasi', 'csv']))->assertNotFound();
 });
 
 it('tells the admin when the warehouse has not been loaded yet', function (): void {

@@ -56,23 +56,7 @@ class PortalDashboardController extends Controller
             })
             ->count();
 
-        $organizations = Organization::query()
-            ->withCount('collectionTasks')
-            ->withCount([
-                'collectionTasks as submitted_tasks_count' => fn ($query) => $query->whereHas('submission'),
-            ])
-            ->orderBy('name')
-            ->get(['id', 'name'])
-            ->map(fn (Organization $organization): array => [
-                'name' => $organization->name ?: 'OPD '.$organization->getKey(),
-                'task_count' => $organization->collection_tasks_count,
-                'submitted_count' => $organization->submitted_tasks_count,
-                'completion_percentage' => $organization->collection_tasks_count > 0
-                    ? (int) round($organization->submitted_tasks_count / $organization->collection_tasks_count * 100)
-                    : 0,
-            ])
-            ->sortBy('completion_percentage')
-            ->values();
+        $organizations = $this->organizationDashboardSummaries();
 
         $activePeriods = CollectionPeriod::query()
             ->where('status', 'open')
@@ -118,6 +102,42 @@ class PortalDashboardController extends Controller
                 ->limit(4)
                 ->get(),
         ]);
+    }
+
+    /**
+     * @return array<int, array{name: string, task_count: int, submitted_count: int, completion_percentage: int}>
+     */
+    private function organizationDashboardSummaries(): array
+    {
+        $organizationModels = Organization::query()
+            ->withCount('collectionTasks')
+            ->withCount([
+                'collectionTasks as submitted_tasks_count' => fn ($query) => $query->whereHas('submission'),
+            ])
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        $organizations = [];
+
+        foreach ($organizationModels as $organization) {
+            $taskCount = (int) $organization->getAttribute('collection_tasks_count');
+            $submittedCount = (int) $organization->getAttribute('submitted_tasks_count');
+            $name = $organization->getAttribute('name');
+
+            $organizations[] = [
+                'name' => \is_string($name) && $name !== '' ? $name : 'OPD '.$organization->getKey(),
+                'task_count' => $taskCount,
+                'submitted_count' => $submittedCount,
+                'completion_percentage' => $taskCount > 0
+                    ? (int) round($submittedCount / $taskCount * 100)
+                    : 0,
+            ];
+        }
+
+        return collect($organizations)
+            ->sortBy('completion_percentage')
+            ->values()
+            ->all();
     }
 
     public function operator(Request $request): View

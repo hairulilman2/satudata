@@ -56,3 +56,7 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## Data Warehouse
+
+Lapisan analitik (tabel `dw_*`), ETL `php artisan dw:load`, dan Laporan Kinerja OPD di Pusat Laporan. Lihat [docs/data-warehouse.md](docs/data-warehouse.md).

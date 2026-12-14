@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'iot' => [
+        'token' => env('IOT_TOKEN'),
+    ],
+
 ];

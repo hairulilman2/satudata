@@ -1,7 +1,7 @@
 /*
- * Geometri peta untuk AR: memproyeksikan GeoJSON kabupaten/kota ke koordinat penanda
- * (lebar penanda = 1 satuan, titik tengah gambar = 0,0) dan membuat bentuk 3D-nya.
- * Tata letak peta pada gambar penanda dibaca dari penanda.json (dibuat scripts/ar/buat-penanda.py).
+ * Geometri peta untuk AR: memproyeksikan GeoJSON kabupaten/kota ke bidang peta
+ * (lebar peta = 1 satuan, titik tengah gambar = 0,0) dan membuat bentuk 3D-nya.
+ * Tata letak peta dibaca dari berkas layout JSON.
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
@@ -19,8 +19,10 @@
   }
 
   function proyeksi(lon, lat, layout) {
-    const px = layout.offset.x + (lon - layout.batas.minLon) * layout.skala;
-    const py = layout.offset.y + (layout.batas.maxLat - lat) * layout.skala;
+    const skalaX = layout.skalaX || layout.skala;
+    const skalaY = layout.skalaY || layout.skala;
+    const px = layout.offset.x + (lon - layout.batas.minLon) * skalaX;
+    const py = layout.offset.y + (layout.batas.maxLat - lat) * skalaY;
     return [px / layout.lebar - 0.5, layout.tinggi / (2 * layout.lebar) - py / layout.lebar];
   }
 
@@ -32,6 +34,41 @@
       jumlah += a[0] * b[1] - b[0] * a[1];
     }
     return Math.abs(jumlah) / 2;
+  }
+
+  function centroid(ring) {
+    let luasDua = 0;
+    let x = 0;
+    let y = 0;
+
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i];
+      const b = ring[(i + 1) % ring.length];
+      const silang = a[0] * b[1] - b[0] * a[1];
+      luasDua += silang;
+      x += (a[0] + b[0]) * silang;
+      y += (a[1] + b[1]) * silang;
+    }
+
+    if (Math.abs(luasDua) < 1e-10) {
+      return ring.reduce(function (titik, p) {
+        return [titik[0] + p[0] / ring.length, titik[1] + p[1] / ring.length];
+      }, [0, 0]);
+    }
+
+    return [x / (3 * luasDua), y / (3 * luasDua)];
+  }
+
+  function titikLabel(polygons) {
+    if (!polygons.length) {
+      return [0, 0];
+    }
+
+    const terbesar = polygons.reduce(function (a, b) {
+      return luas(a.luar) >= luas(b.luar) ? a : b;
+    });
+
+    return centroid(terbesar.luar);
   }
 
   function sederhanakan(ring, jarakMin) {
@@ -89,5 +126,5 @@
     return new THREE.ExtrudeGeometry(bentuk, { depth: kedalaman, bevelEnabled: false, curveSegments: 1 });
   }
 
-  return { kunci: kunci, proyeksi: proyeksi, ekstrakPoligon: ekstrakPoligon, buatGeometri: buatGeometri };
+  return { kunci: kunci, proyeksi: proyeksi, ekstrakPoligon: ekstrakPoligon, buatGeometri: buatGeometri, titikLabel: titikLabel };
 });

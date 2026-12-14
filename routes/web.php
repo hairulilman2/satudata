@@ -43,6 +43,9 @@ Route::prefix('ar')->name('ar.')->middleware('throttle:60,1')->group(function ()
     Route::get('/wilayah/{code}', [ArController::class, 'region'])
         ->where('code', '[0-9]{2}\.[0-9]{2}')
         ->name('region');
+    Route::get('/dataset/{dataMasterId}', [ArController::class, 'dataset'])
+        ->whereNumber('dataMasterId')
+        ->name('dataset');
 });
 
 Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');

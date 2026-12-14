@@ -85,7 +85,7 @@ body.dark .profile-heading p,body.dark .profile-section>p{color:#8998b6;}
               <div class="profile-photo">
                 <span class="profile-photo-preview" id="profilePhotoPreview">
                   @if ($user->profile_photo_path)
-                    <img src="{{ Storage::disk('public')->url($user->profile_photo_path) }}" alt="Foto profil {{ $user->name }}">
+                    <img src="{{ asset('storage/' . $user->profile_photo_path) }}" alt="Foto profil {{ $user->name }}">
                   @else
                     <img src="{{ asset('image/logo-sulteng.png') }}" alt="Logo Sulawesi Tengah">
                   @endif
@@ -129,7 +129,7 @@ body.dark .profile-heading p,body.dark .profile-section>p{color:#8998b6;}
               @error('organization_category')<p class="profile-error">{{ $message }}</p>@enderror
             </div>
             <div class="profile-field">
-              <label for="head_name">Kepala Dinas/Ketua Organiasi</label>
+              <label for="head_name">Kepala Dinas/Ketua Organisasi</label>
               <input id="head_name" name="head_name" type="text" value="{{ old('head_name', $organization?->head_name) }}" maxlength="255">
               @error('head_name')<p class="profile-error">{{ $message }}</p>@enderror
             </div>
